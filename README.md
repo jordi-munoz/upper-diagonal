@@ -6,6 +6,8 @@ Estudi de l'evolució electoral de la **part alta de Barcelona**: Pedralbes
 i 27 el Putxet i el Farró). S'exclou Vallvidrera, el Tibidabo i les Planes
 (barri 22).
 
+**Informe:** <https://jordi-munoz.github.io/upper-diagonal/>
+
 S'analitzen 20 eleccions (7 al Parlament, 8 al Congrés i 5 municipals) a
 escala de zona, barri i secció censal, i es comparen amb la resta de Barcelona
 i la resta de Catalunya.
