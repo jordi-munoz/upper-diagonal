@@ -1,7 +1,8 @@
 ---
-title: "La part alta de Barcelona a les urnes"
-subtitle: "Evolució electoral de Sarrià, Sant Gervasi, les Tres Torres, el Putxet i Pedralbes, 2006–2026"
+title: "Breu història electoral de l'Upper Diagonal"
+subtitle: "Les eleccions a Pedralbes, Sarrià, les Tres Torres, Sant Gervasi i el Putxet 2006–2026"
 date: today
+author: Jordi Muñoz
 date-format: "D MMMM YYYY"
 lang: ca
 format:
@@ -49,9 +50,7 @@ lookup <- readRDS(file.path(paths$processed, "section_lookup.rds"))
 catalog <- tb$catalog |>
   mutate(
     col_label = sub("^[AGM] ", "", label),
-    col_label = sub(" \\((abr|nov)\\)", "\n\\1", col_label),
-    col_label = if_else(election_id == "G20261", paste0(col_label, "*"),
-                        col_label)
+    col_label = sub(" \\((abr|nov)\\)", "\n\\1", col_label)
   )
 col_levels <- catalog |> arrange(date) |> pull(col_label) |> unique()
 
@@ -101,6 +100,33 @@ turnout_gap <- tb$turnout_scope |>
 census_area <- tb$turnout_scope |>
   filter(election_id == "A20241", scope == "Part alta") |>
   pull(census)
+
+# Socio-economic profile (INE ADRH) ---------------------------------------------
+socio <- readRDS(file.path(paths$processed, "sociodem.rds"))
+prof <- socio$profile_scope |> filter(year == socio$year)
+pv <- function(sc, v) prof[[v]][prof$scope == sc]
+income_cap <- max(socio$section_cat$income_person, na.rm = TRUE)
+is_capped <- function(x) !is.na(x) & x >= income_cap
+n_capped <- sum(is_capped(socio$section_area$income_person))
+n_capped_cat <- sum(is_capped(socio$section_cat$income_person))
+n_top5 <- sum(socio$section_area$income_pctile >= 0.95, na.rm = TRUE)
+income_ratio <- socio$profile_scope |>
+  filter(scope %in% c("Part alta", "Resta de Catalunya")) |>
+  select(year, scope, income_person) |>
+  pivot_wider(names_from = scope, values_from = income_person) |>
+  mutate(ratio = `Part alta` / `Resta de Catalunya`)
+ratio_txt <- function(y) {
+  format(round(income_ratio$ratio[income_ratio$year == y], 1), decimal.mark = ",")
+}
+barri_rank <- socio$profile_barri |>
+  mutate(rank_income = rank(-income_person),
+         rank_foreign = rank(-pct_foreign)) |>
+  filter(in_area)
+r_area <- function(p, v = "income_person") {
+  a <- socio$section_area
+  format(round(cor(a[[v]], a[[paste0("g26_", p)]], use = "complete.obs"), 2),
+         decimal.mark = ",")
+}
 ```
 
 ::: {.kpi-row}
@@ -114,7 +140,7 @@ census_area <- tb$turnout_scope |>
 :::
 ::: {.kpi}
 <div class="kpi-value">`r pct(sh("G20261", "Part alta", "PP"), 1)`</div>
-<div class="kpi-label">vot al PP a les generals de 2026 (`r pct(sh("G20261", "Resta de Catalunya", "PP"), 1)` a la resta de la província)</div>
+<div class="kpi-label">vot al PP a les generals de 2026 (`r pct(sh("G20261", "Resta de Catalunya", "PP"), 1)` a la resta de Catalunya)</div>
 :::
 ::: {.kpi}
 <div class="kpi-value">`r pp(mean(turnout_gap$gap), 1)`</div>
@@ -130,13 +156,14 @@ La **part alta de Barcelona** és un dels territoris electoralment més singular
 - **Molt diferent de la resta del país.** La zona ha tingut un guanyador diferent del de Catalunya en `r n_diff_winner` de les `r n_el` eleccions. La distància entre totes dues distribucions de vot (índex de dissimilitud) oscil·la entre el `r pct(min(tb$dissimilarity$vs_rest_catalonia), 1)` i el `r pct(max(tb$dissimilarity$vs_rest_catalonia), 1)`. El PP hi està sistemàticament sobrerepresentat i el PSC, ERC i la CUP, infrarepresentats.
 - **Dins la zona també hi ha diferències.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits d'àmbit estatal (PP, Cs). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
 - **S'hi vota més.** La participació hi supera sempre la de la resta de Catalunya, de mitjana en `r pp(mean(turnout_gap$gap), 1)`.
+- **Una de les zones més riques del país.** La renda neta per persona (`r eur(pv("Part alta", "income_person"))` el `r socio$year`, com a mínim) és `r ratio_txt(socio$year)` vegades la de la resta de Catalunya, i `r n_top5` de les `r nrow(socio$section_area)` seccions són dins el 5 % més ric de Catalunya. Dins la zona, com més renda té una secció, més vot rep el PP.
 
 ::: {.callout-note collapse="true"}
 ## Com llegir aquest informe
 
 Els percentatges es calculen sobre **vots vàlids** (candidatures + blanc). Les candidatures s'agrupen en **famílies polítiques** estables: per exemple, *Junts* inclou CiU, DL, CDC, JxCat, Junts+ i Trias per Barcelona, i *Comuns* inclou ICV-EUiA, Catalunya Sí que es Pot, En Comú Podem, Sumar i Barcelona en Comú. Junts pel Sí (2015) es manté a part perquè agrupava CDC i ERC. Els detalls són a la secció [Metodologia](#metodologia).
 
-**Comparacions:** *Resta de Catalunya* és Catalunya sense la zona d'estudi. Per a les generals de 2026 (marcades amb \*), només hi ha dades de la **província de Barcelona**, així que la comparació es fa amb la resta de la província.
+**Comparacions:** *Resta de Catalunya* és Catalunya sense la zona d'estudi; *Resta de Barcelona*, la ciutat sense la zona d'estudi.
 :::
 
 ## La zona d'estudi
@@ -214,6 +241,185 @@ reactable(
                                    align = "right")
   )
 )
+```
+
+## Qui hi viu? Perfil sociològic
+
+Les dades de l'Atles de Distribució de Renda de les Llars de l'INE (`r socio$year`) permeten descriure els `r format(round(pv("Part alta", "population"), -3), big.mark = ".")` habitants de la zona secció a secció i comparar-los amb la resta de Barcelona i de Catalunya.
+
+- **Renda.** La renda neta per persona és de **`r eur(pv("Part alta", "income_person"))`**, davant de `r eur(pv("Resta de Barcelona", "income_person"))` a la resta de la ciutat i `r eur(pv("Resta de Catalunya", "income_person"))` a la resta de Catalunya. És una xifra mínima: l'INE talla la renda de les seccions més riques a `r eur(income_cap)`, i `r n_capped` de les `r nrow(socio$section_area)` seccions de la zona hi arriben (de les `r n_capped_cat` seccions de tot Catalunya al límit, `r n_capped` són aquí). `r n_top5` seccions de la zona són dins el 5 % de població amb més renda de Catalunya. La distància no s'ha reduït: la renda per persona era `r ratio_txt(2015)` vegades la de la resta de Catalunya el 2015, i `r ratio_txt(socio$year)` vegades el `r socio$year`.
+- **Origen.** Un `r pct(pv("Part alta", "pct_foreign"), 1)` dels residents té nacionalitat estrangera, menys que a la resta de Barcelona (`r pct(pv("Resta de Barcelona", "pct_foreign"), 1)`) i gairebé igual que a la resta de Catalunya (`r pct(pv("Resta de Catalunya", "pct_foreign"), 1)`). Tots els barris de la zona són a la meitat de Barcelona amb menys població estrangera, però dins la zona les seccions van del `r pct(min(socio$section_area$pct_foreign, na.rm = TRUE), 1)` al `r pct(max(socio$section_area$pct_foreign, na.rm = TRUE), 1)`.
+- **Edat i llars.** L'edat mitjana (`r format(round(pv("Part alta", "age_mean"), 1), decimal.mark = ",")` anys) és similar a la de Barcelona, però hi ha més menors (`r pct(pv("Part alta", "pct_under18"), 1)` davant del `r pct(pv("Resta de Barcelona", "pct_under18"), 1)` a la resta de la ciutat), llars més grans (`r format(round(pv("Part alta", "household_size"), 2), decimal.mark = ",")` persones) i menys llars unipersonals. És un perfil de famílies amb fills, més proper al de la resta de Catalunya que al de la ciutat.
+
+```{r}
+#| label: fig-profile
+#| fig-cap: "Perfil sociològic de la part alta, els seus barris, la resta de Barcelona i la resta de Catalunya (2024)."
+#| fig-width: 12
+#| fig-height: 6.4
+ind_labels <- c(
+  income_person = "Renda neta per persona",
+  pct_foreign = "Nacionalitat estrangera",
+  pct_under18 = "Menors de 18 anys",
+  pct_65plus = "65 anys o més",
+  household_size = "Persones per llar",
+  pct_single_person = "Llars unipersonals"
+)
+unit_levels <- c("Part alta", area_barris$short, "Resta de Barcelona",
+                 "Resta de Catalunya")
+capped_barris <- socio$section_area |>
+  group_by(barri) |>
+  summarise(capped = any(is_capped(income_person)), .groups = "drop")
+
+prof_long <- bind_rows(
+  prof |>
+    filter(scope %in% c("Part alta", "Resta de Barcelona", "Resta de Catalunya")) |>
+    mutate(unit = as.character(scope), role = as.character(scope),
+           capped = scope == "Part alta"),
+  socio$profile_barri |>
+    filter(in_area) |>
+    left_join(capped_barris, by = "barri") |>
+    mutate(unit = short_barri(barri_name), role = "Barri")
+) |>
+  select(unit, role, capped, all_of(names(ind_labels))) |>
+  pivot_longer(all_of(names(ind_labels)), names_to = "indicator") |>
+  mutate(
+    lab = case_when(
+      indicator == "income_person" ~ paste0(if_else(capped, "≥ ", ""),
+                                            eur(value)),
+      indicator == "household_size" ~ format(round(value, 2), decimal.mark = ","),
+      TRUE ~ pct(value)
+    ),
+    lab = paste0(" ", lab),
+    indicator = factor(ind_labels[indicator], levels = ind_labels),
+    unit = factor(unit, levels = rev(unit_levels))
+  )
+
+role_cols <- c("Part alta" = ink$area, "Barri" = "#C98DA3",
+               "Resta de Barcelona" = "#6E7781",
+               "Resta de Catalunya" = "#B4BAC2")
+
+ggplot(prof_long, aes(value, unit)) +
+  geom_segment(aes(x = 0, xend = value, yend = unit), colour = ink$grid,
+               linewidth = 0.6) +
+  geom_point(aes(colour = role, size = role == "Barri")) +
+  geom_text(aes(label = lab), hjust = -0.25, size = 2.9, colour = ink$text,
+            family = base_family) +
+  scale_colour_manual(values = role_cols, guide = "none") +
+  scale_size_manual(values = c(`TRUE` = 2.4, `FALSE` = 3.6), guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.45)), labels = NULL) +
+  geom_hline(yintercept = c(2.5, length(unit_levels) - 0.5),
+             colour = ink$muted, linewidth = 0.3) +
+  facet_wrap(~indicator, nrow = 2, scales = "free_x") +
+  labs(x = NULL, y = NULL,
+       title = "Més renda, menys població estrangera i més famílies amb fills",
+       subtitle = paste("Barris de la zona (punts petits) entre la zona sencera i les referències.",
+                        "≥ = la renda real és més alta perquè l'INE en talla el valor"),
+       caption = "Font: INE, Atles de Distribució de Renda de les Llars (2024). Elaboració pròpia.") +
+  theme_ud(grid = "none") +
+  theme(axis.text.y = element_text(colour = ink$text, size = 9.5),
+        panel.spacing.x = unit(1.2, "lines"))
+```
+
+**Diferències internes.** Els cinc barris de la zona amb més renda són també els cinc barris més rics de Barcelona: les Tres Torres (`r eur(barri_rank$income_person[barri_rank$barri == 24])`), Pedralbes, Sant Gervasi - Galvany, Sant Gervasi - la Bonanova i Sarrià. **El Putxet i el Farró** queda clarament per sota (`r eur(barri_rank$income_person[barri_rank$barri == 27])`, el `r barri_rank$rank_income[barri_rank$barri == 27]`è de la ciutat), amb llars més petites, més llars unipersonals i menys menors. Les Tres Torres és el barri amb menys població estrangera (`r pct(barri_rank$pct_foreign[barri_rank$barri == 24], 1)`), i Pedralbes, el que en té més (`r pct(barri_rank$pct_foreign[barri_rank$barri == 21], 1)`). Dins de cada barri també hi ha seccions molt diferents: a Sant Gervasi - Galvany, per exemple, la renda per persona va de `r eur(min(socio$section_area$income_person[socio$section_area$barri == 26], na.rm = TRUE))` a més de `r eur(income_cap)`, segons la secció.
+
+```{r}
+#| label: fig-socio-maps
+#| fig-cap: "Renda neta per persona i població de nacionalitat estrangera per secció censal (2024)."
+#| fig-width: 12
+#| fig-height: 5.6
+socio_geo <- geo$sections |>
+  filter(layout == "L2015") |>
+  inner_join(select(socio$section_area, district, section, income_person,
+                    pct_foreign),
+             by = c("district", "section"))
+area_barris_geo <- geo$barris |> filter(in_study_area(barri))
+
+income_breaks <- c(-Inf, 25000, 30000, 35000, income_cap - 0.5, Inf)
+income_labels <- c("< 25.000 €", "25.000–30.000 €", "30.000–35.000 €",
+                   paste0("35.000–", eur(income_cap - 1)),
+                   paste0("≥ ", eur(income_cap), " (límit INE)"))
+foreign_breaks <- c(-Inf, 0.10, 0.15, 0.20, 0.25, Inf)
+foreign_labels <- c("< 10 %", "10–15 %", "15–20 %", "20–25 %", "≥ 25 %")
+
+socio_geo <- socio_geo |>
+  mutate(
+    income_cl = cut(income_person, income_breaks, labels = income_labels,
+                    right = FALSE),
+    foreign_cl = cut(pct_foreign, foreign_breaks, labels = foreign_labels,
+                     right = FALSE)
+  )
+
+seq_ramp <- function(low, high) grDevices::colorRampPalette(c(low, high))(5)
+
+socio_map <- function(var, values, title) {
+  ggplot(socio_geo) +
+    geom_sf(aes(fill = .data[[var]]), colour = "white", linewidth = 0.12) +
+    geom_sf(data = area_barris_geo, fill = NA, colour = ink$text,
+            linewidth = 0.3) +
+    # breaks without NA: sections without data are drawn in grey but get no
+    # legend key
+    scale_fill_manual(values = values, breaks = levels(socio_geo[[var]]),
+                      drop = FALSE, na.value = "#E6E8EB", name = NULL) +
+    labs(title = title) +
+    theme_map() +
+    theme(legend.position = "bottom", legend.direction = "vertical",
+          plot.title = element_text(size = 12))
+}
+
+socio_map("income_cl", seq_ramp("#F1EBDD", "#6B4A12"),
+          "Renda neta per persona") +
+  socio_map("foreign_cl", seq_ramp("#EAEFF5", "#22426B"),
+            "Població de nacionalitat estrangera") +
+  plot_annotation(
+    title = "Renda i població estrangera, secció a secció",
+    subtitle = "Línies fosques = límits de barri. Les seccions en gris clar no tenen dada publicada.",
+    caption = "Font: INE, Atles de Distribució de Renda de les Llars (2024); Ajuntament de Barcelona (cartografia). Elaboració pròpia.",
+    theme = theme_ud()
+  )
+```
+
+### Renda i vot
+
+A les generals de 2026, el vot de cada secció censal de Catalunya segueix un gradient de renda clar. El PSC i Vox perden pes a mesura que la renda creix. Junts en guanya de manera gradual, i el PP es manté estable fins que s'enfila a les seccions més riques. La part alta n'ocupa l'extrem. Dins la zona, el gradient és encara més fort: la correlació entre renda i vot al PP és de `r r_area("PP")`, i amb el PSC i ERC, de `r r_area("PSC")` i `r r_area("ERC")`. En canvi, el vot a Junts gairebé no varia amb la renda (`r r_area("Junts")`). Això encaixa amb el que s'ha vist abans: el Putxet, el barri amb menys renda, és el menys conservador, i Sarrià, el més fidel a Junts.
+
+```{r}
+#| label: fig-income-vote
+#| fig-cap: "Renda neta per persona (2024) i vot a les generals de 2026, per secció censal de Catalunya."
+#| fig-width: 12
+#| fig-height: 6.6
+gradient_parties <- c("PP", "Junts", "PSC", "ERC", "Vox", "Comuns")
+iv <- socio$section_cat |>
+  filter(!is.na(income_person)) |>
+  select(section_id, in_area, income_person, all_of(paste0("g26_", gradient_parties))) |>
+  pivot_longer(starts_with("g26_"), names_to = "party", names_prefix = "g26_",
+               values_to = "share") |>
+  filter(!is.na(share)) |>
+  mutate(party = factor(party, levels = gradient_parties))
+
+# Mean share by income ventile (all of Catalonia), as a guide line
+iv_trend <- iv |>
+  group_by(party) |>
+  mutate(bin = ntile(income_person, 20)) |>
+  group_by(party, bin) |>
+  summarise(income_person = mean(income_person), share = mean(share),
+            .groups = "drop")
+
+ggplot(iv, aes(income_person, share)) +
+  geom_point(data = filter(iv, !in_area), colour = ink$context, size = 0.6,
+             alpha = 0.5, stroke = 0) +
+  geom_point(data = filter(iv, in_area), colour = ink$area, size = 1.3,
+             alpha = 0.85, stroke = 0) +
+  geom_line(data = iv_trend, colour = ink$text, linewidth = 0.7) +
+  scale_x_continuous(labels = \(x) eur(x, scale = 1e-3, suffix = " k€")) +
+  scale_y_continuous(labels = \(x) pct(x, 1)) +
+  facet_wrap(~party, nrow = 2, scales = "free_y") +
+  labs(x = "Renda neta per persona (2024)", y = NULL,
+       title = "La part alta, a l'extrem del gradient de renda",
+       subtitle = "Cada punt és una secció censal. Granat = part alta; gris = resta de Catalunya; línia = mitjana per vintils de renda",
+       caption = paste("Font: INE (renda), Ministeri de l'Interior (G 2026, provisional).",
+                       "Les seccions al límit de renda de l'INE s'apilen a la dreta.",
+                       "Elaboració pròpia.")) +
+  theme_ud(grid = "xy")
 ```
 
 ## Qui guanya?
@@ -329,8 +535,7 @@ ggplot(win_grid, aes(col_label, row, fill = winner)) +
     x = NULL, y = NULL,
     title = "Vint anys de centre-dreta, tres colors diferents",
     subtitle = "Partit guanyador i percentatge de vot",
-    caption = paste(caption_src,
-                    "\n* 2026: la fila «Catalunya» correspon a la província de Barcelona.")
+    caption = caption_src
   ) +
   theme_ud(grid = "none") +
   theme(
@@ -526,7 +731,7 @@ ggplot(gap, aes(date, gap, colour = party)) +
   theme_ud(grid = "y")
 ```
 
-El patró és molt estable. El **PP** hi obté sempre més vot que a la resta de Catalunya (entre 2 i 20 punts més), i l'avantatge s'ha eixamplat des del 2023, quan supera els 15 punts. **CiU/Junts** hi estava molt sobrerepresentada fins al 2016 (entre +10 i +22). Des del 2017 la diferència és molt més petita (+1 a +8), amb l'excepció de les municipals de 2023 amb Trias. El **PSC** hi treu sistemàticament menys vot: fins a −25 punts el 2008 i entre −5 i −14 a les darreres eleccions. **ERC** i els **Comuns** hi tenen sempre menys suport, i **Cs** hi va estar sobrerepresentat durant el seu auge.
+El patró és molt estable. El **PP** hi obté sempre més vot que a la resta de Catalunya (entre 2 i 21 punts més), i l'avantatge s'ha eixamplat des del 2023, quan supera els 15 punts. **CiU/Junts** hi estava molt sobrerepresentada fins al 2016 (entre +10 i +22). Des del 2017 la diferència és molt més petita (+1 a +8), amb l'excepció de les municipals de 2023 amb Trias. El **PSC** hi treu sistemàticament menys vot: fins a −25 punts el 2008 i entre −5 i −14 a les darreres eleccions. **ERC** i els **Comuns** hi tenen sempre menys suport, i **Cs** hi va estar sobrerepresentat durant el seu auge.
 
 ### Una distància que no es tanca
 
@@ -584,8 +789,7 @@ ggplot(turn, aes(date, turnout, colour = scope)) +
   labs(x = NULL, y = NULL,
        title = "A la part alta s'hi vota més",
        subtitle = "Participació sobre el cens",
-       caption = paste(caption_src,
-                       "\n2026: «Resta de Catalunya» = resta de la província de Barcelona.")) +
+       caption = caption_src) +
   theme_ud()
 ```
 
@@ -1128,13 +1332,12 @@ L'**índex de Pedersen** mesura quin percentatge del vot canvia de família pol�
 #| fig-cap: "Volatilitat electoral (índex de Pedersen) a la part alta i a Catalunya."
 #| fig-width: 10
 #| fig-height: 4.3
-vol <- tb$volatility |>
-  mutate(scope = recode(scope, Catalunya = "Catalunya*"))
+vol <- tb$volatility
 ggplot(vol, aes(date, volatility, colour = scope)) +
   geom_line(linewidth = 0.85) +
   geom_point(size = 2) +
   scale_colour_manual(values = c("Part alta" = ink$area,
-                                 "Catalunya*" = "#9AA1AA"), name = NULL) +
+                                 "Catalunya" = "#9AA1AA"), name = NULL) +
   scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA)) +
   scale_x_date(date_labels = "%Y") +
   facet_wrap(~type_label, nrow = 1) +
@@ -1142,8 +1345,7 @@ ggplot(vol, aes(date, volatility, colour = scope)) +
        title = "Una zona tradicionalment estable que ara és més volàtil que Catalunya",
        subtitle = "Índex de Pedersen respecte a l'elecció anterior del mateix tipus",
        caption = paste(caption_src,
-                       "\n* JxSí (2015) es tracta com una família pròpia, cosa que infla la volatilitat del 2015 i el 2017.",
-                       "2026: província de Barcelona.")) +
+                       "\nJxSí (2015) es tracta com una família pròpia, cosa que infla la volatilitat del 2015 i el 2017.")) +
   theme_ud()
 ```
 
@@ -1158,7 +1360,7 @@ ov <- lookup |> filter(layout == "L2008", in_area)
 n_low <- sum(ov$overlap_share < 0.9)
 ```
 
-**Fonts.** Els resultats per secció censal del 2006 al 2024 provenen de la Generalitat de Catalunya (fitxers `*-Vots-SE.csv` i `*-Participació-SE.csv`). Les generals de 2026 provenen del fitxer d'escrutini per mesa del Ministeri de l'Interior (dades **provisionals**, només província de Barcelona), agregat a secció. La cartografia és de l'Ajuntament de Barcelona (Open Data BCN): seccions censals, barris i districtes actuals, i la capa històrica de seccions vigent fins al 2009.
+**Fonts.** Els resultats per secció censal del 2006 al 2024 provenen de la Generalitat de Catalunya (fitxers `*-Vots-SE.csv` i `*-Participació-SE.csv`). Les generals de 2026 provenen dels fitxers d'escrutini per mesa del Ministeri de l'Interior per a les quatre províncies catalanes (dades **provisionals**), agregats a secció. La cartografia és de l'Ajuntament de Barcelona (Open Data BCN): seccions censals, barris i districtes actuals, i la capa històrica de seccions vigent fins al 2009. Els indicadors socioeconòmics provenen de l'Atles de Distribució de Renda de les Llars de l'INE (taules 30824 i 30832, any 2024).
 
 **Zona d'estudi.** Barris 21 (Pedralbes, districte de les Corts) i 23–27 (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró, districte de Sarrià-Sant Gervasi). S'exclou el barri 22 (Vallvidrera, el Tibidabo i les Planes).
 
@@ -1179,4 +1381,7 @@ n_low <- sum(ov$overlap_share < 0.9)
 - Les dades de 2026 són de l'escrutini provisional i la data de l'elecció (29-11-2026) s'ha inferit de la marca de temps del fitxer.
 - El vot CERA (residents a l'estranger) no s'assigna a cap secció i no s'inclou a la zona.
 
-**Reproducció.** `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/04`) i renderitza aquest informe.
+- L'INE no publica la renda de les seccions més riques: per sobre d'un llindar, totes tenen el mateix valor (40.089 € de renda neta per persona el 2024). A la part alta passa en `r n_capped` de les `r nrow(socio$section_area)` seccions, de manera que la renda mitjana de la zona i de diversos barris és una **cota inferior**.
+- L'«origen» es mesura amb la nacionalitat (percentatge de població amb nacionalitat estrangera), no amb el lloc de naixement: les persones nascudes a l'estranger que tenen nacionalitat espanyola compten com a espanyoles, i les dades no permeten distingir el país d'origen.
+
+**Reproducció.** `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/05`) i renderitza aquest informe.

@@ -6,9 +6,8 @@ test_that("election_catalog is complete and consistent", {
   expect_equal(cat$layout[cat$election_id == "A20061"], "L2008")
   expect_equal(cat$layout[cat$election_id == "G20111"], "L2010")
   expect_equal(cat$layout[cat$election_id == "A20241"], "L2015")
-  expect_equal(
-    cat$catalonia_scope[cat$election_id == "G20261"], "Província de Barcelona"
-  )
+  # Every election now covers the whole of Catalonia (G2026 included).
+  expect_false("catalonia_scope" %in% names(cat))
 })
 
 test_that("election_label distinguishes the two 2019 general elections", {
@@ -24,7 +23,7 @@ test_that("section_layout splits at 2010 and 2014", {
   expect_equal(section_layout(d), c("L2008", "L2010", "L2015", NA))
 })
 
-test_that("in_study_area = Pedralbes + Sarrià-Sant Gervasi without Vallvidrera", {
+test_that("in_study_area = Pedralbes + Sarrià-St Gervasi minus Vallvidrera", {
   expect_equal(
     in_study_area(c(21, 22, 23, 24, 25, 26, 27, 19, 28, NA)),
     c(TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE)
@@ -72,8 +71,10 @@ test_that("clean_polygons drops stray lines and standardises the column", {
 
 test_that("check_columns reports missing columns", {
   expect_true(check_columns(data.frame(a = 1), "a", "x.csv"))
-  expect_error(check_columns(data.frame(a = 1), c("a", "b"), "x.csv"),
-               "Missing columns in x.csv: b")
+  expect_error(
+    check_columns(data.frame(a = 1), c("a", "b"), "x.csv"),
+    "Missing columns in x.csv: b"
+  )
 })
 
 test_that("read_bcn_wkt_csv builds sf with lower-case names", {

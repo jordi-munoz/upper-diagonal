@@ -20,7 +20,9 @@ base_family <- "Segoe UI"
 #' @param base_size Base font size.
 #' @param grid Which major grid lines to show: "y", "x", "xy" or "none".
 theme_ud <- function(base_size = 11, grid = "y") {
-  t <- ggplot2::theme_minimal(base_size = base_size, base_family = base_family) +
+  t <- ggplot2::theme_minimal(
+    base_size = base_size, base_family = base_family
+  ) +
     ggplot2::theme(
       text = ggplot2::element_text(colour = ink$text),
       plot.title = ggplot2::element_text(
@@ -35,13 +37,19 @@ theme_ud <- function(base_size = 11, grid = "y") {
       ),
       plot.caption.position = "plot",
       axis.text = ggplot2::element_text(colour = ink$muted),
-      axis.title = ggplot2::element_text(colour = ink$muted,
-                                         size = ggplot2::rel(0.85)),
+      axis.title = ggplot2::element_text(
+        colour = ink$muted,
+        size = ggplot2::rel(0.85)
+      ),
       panel.grid.minor = ggplot2::element_blank(),
-      panel.grid.major = ggplot2::element_line(colour = ink$grid,
-                                               linewidth = 0.3),
-      strip.text = ggplot2::element_text(face = "bold", hjust = 0,
-                                         colour = ink$text),
+      panel.grid.major = ggplot2::element_line(
+        colour = ink$grid,
+        linewidth = 0.3
+      ),
+      strip.text = ggplot2::element_text(
+        face = "bold", hjust = 0,
+        colour = ink$text
+      ),
       legend.position = "top",
       legend.justification = "left",
       legend.title = ggplot2::element_blank(),
@@ -99,10 +107,25 @@ pct <- function(x, accuracy = 0.1) {
 #' @param accuracy Rounding accuracy.
 pp <- function(x, accuracy = 0.1) {
   out <- scales::number(
-    100 * x, accuracy = accuracy, decimal.mark = ",", style_positive = "plus",
+    100 * x,
+    accuracy = accuracy, decimal.mark = ",", style_positive = "plus",
     suffix = " pp"
   )
   gsub("-", "−", out, fixed = TRUE)
+}
+
+#' Euro amount in Catalan style ("32.430 €")
+#'
+#' @param x Amounts.
+#' @param scale Multiplier applied before formatting (e.g. 1e-3 for k€).
+#' @param suffix Unit suffix.
+eur <- function(x, scale = 1, suffix = " €") {
+  out <- scales::number(x,
+    accuracy = 1, scale = scale, big.mark = ".",
+    decimal.mark = ",", suffix = suffix
+  )
+  out[is.na(x)] <- NA_character_
+  out
 }
 
 #' Pick black or white text for a given fill colour

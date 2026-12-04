@@ -12,8 +12,10 @@ catalog <- election_catalog()
 gencat_ids <- setdiff(catalog$election_id, "G20261")
 
 gencat_path <- function(id, kind) {
-  file.path(paths$raw_electoral, paste0(id, "_SE"),
-            paste0(id, "-", kind, "-SE.csv"))
+  file.path(
+    paths$raw_electoral, paste0(id, "_SE"),
+    paste0(id, "-", kind, "-SE.csv")
+  )
 }
 
 message("Reading gencat files...")
@@ -27,21 +29,36 @@ turnout_gencat <- map(gencat_ids, \(id) {
 }) |>
   list_rbind()
 
-message("Reading Ministry file for G20261...")
-mir <- read_mir_mesas(
-  file.path(paths$raw_electoral, "G20261_SE",
-            "mesas_escrutinio_2_Barcelona.csv"),
-  "G20261"
+message("Reading Ministry files for G20261 (four Catalan provinces)...")
+mir_files <- file.path(
+  paths$raw_electoral, "G20261_SE",
+  paste0(
+    "mesas_escrutinio_2_", c("Barcelona", "Girona", "Lleida", "Tarragona"),
+    ".csv"
+  )
 )
+mir_parts <- map(mir_files, \(f) read_mir_mesas(f, "G20261"))
+mir <- list(
+  votes = list_rbind(map(mir_parts, "votes")),
+  turnout = list_rbind(map(mir_parts, "turnout"))
+)
+stopifnot(setequal(
+  unique(mir$turnout$province_code),
+  c("08", "17", "25", "43")
+))
 
 votes_section <- bind_rows(votes_gencat, mir$votes) |>
   mutate(party = harmonize_party(party_raw)) |>
-  select(election_id, muni_code, district, section,
-         party_raw, party_name, party, votes)
+  select(
+    election_id, muni_code, district, section,
+    party_raw, party_name, party, votes
+  )
 
 turnout_section <- bind_rows(turnout_gencat, mir$turnout) |>
-  select(election_id, muni_code, district, section,
-         census, voters, null_votes, blank_votes, party_votes, valid_votes)
+  select(
+    election_id, muni_code, district, section,
+    census, voters, null_votes, blank_votes, party_votes, valid_votes
+  )
 
 # Consistency checks -----------------------------------------------------------
 
@@ -50,7 +67,8 @@ check <- votes_section |>
   group_by(election_id, muni_code, district, section) |>
   summarise(sum_votes = sum(votes), .groups = "drop") |>
   inner_join(turnout_section,
-             by = c("election_id", "muni_code", "district", "section")) |>
+    by = c("election_id", "muni_code", "district", "section")
+  ) |>
   mutate(diff = sum_votes - party_votes)
 
 bad <- check |> filter(abs(diff) > 0)
@@ -71,5 +89,7 @@ saveRDS(votes_section, file.path(paths$processed, "votes_section.rds"))
 saveRDS(turnout_section, file.path(paths$processed, "turnout_section.rds"))
 saveRDS(catalog, file.path(paths$processed, "election_catalog.rds"))
 
-message("Saved ", nrow(votes_section), " vote rows and ",
-        nrow(turnout_section), " section rows.")
+message(
+  "Saved ", nrow(votes_section), " vote rows and ",
+  nrow(turnout_section), " section rows."
+)

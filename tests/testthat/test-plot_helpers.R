@@ -6,6 +6,12 @@ test_that("pct and pp format numbers in Catalan style", {
   expect_equal(pp(0.153, 1), "+15 pp")
 })
 
+test_that("eur formats amounts in Catalan style", {
+  expect_equal(eur(32430.4), "32.430 €")
+  expect_equal(eur(c(999, NA)), c("999 €", NA))
+  expect_equal(eur(25000, scale = 1e-3, suffix = " k€"), "25 k€")
+})
+
 test_that("text_on picks a readable ink for each fill", {
   expect_equal(text_on("#FFFFFF"), ink$text)
   expect_equal(text_on("#000000"), "#FFFFFF")
@@ -33,6 +39,8 @@ test_that("themes and party scales build valid ggplot objects", {
     scale_fill_party() +
     scale_colour_party()
   built <- ggplot2::ggplot_build(p)
-  expect_setequal(built$data[[1]]$colour,
-                  unname(party_colors()[c("PP", "PSC")]))
+  expect_setequal(
+    built$data[[1]]$colour,
+    unname(party_colors()[c("PP", "PSC")])
+  )
 })

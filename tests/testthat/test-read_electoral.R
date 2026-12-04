@@ -1,25 +1,28 @@
 bom <- "﻿﻿"
 
-write_fixture <- function(lines) {
-  path <- tempfile(fileext = ".csv")
-  con <- file(path, open = "w", encoding = "UTF-8")
-  writeLines(lines, con)
-  close(con)
-  path
-}
 
 test_that("read_gencat_votes parses old and new layouts", {
   old <- write_fixture(c(
-    paste0(bom, "Codi Província;Nom Província;Codi Comarca;Nom Comarca;",
-           "Codi Municipi;Nom Municipi;Districte;Secció;Sigles Candidatura;",
-           "Nom Candidatura;Vots"),
-    "8;Barcelona;13;Barcelonès;08019;Barcelona;5;12;CiU        ;Convergència i Unió   ;58"
+    paste0(
+      bom, "Codi Província;Nom Província;Codi Comarca;Nom Comarca;",
+      "Codi Municipi;Nom Municipi;Districte;Secció;Sigles Candidatura;",
+      "Nom Candidatura;Vots"
+    ),
+    paste0(
+      "8;Barcelona;13;Barcelonès;08019;Barcelona;5;12;",
+      "CiU        ;Convergència i Unió   ;58"
+    )
   ))
   new <- write_fixture(c(
-    paste0(bom, "Codi Província;Nom Província;Codi Vegueria;Nom Vegueria;",
-           "Codi Comarca;Nom Comarca;Codi Municipi;Nom Municipi;Districte;",
-           "Secció;Sigles Candidatura;Nom Candidatura;Vots"),
-    "8;Barcelona;1;Barcelona;13;Barcelonès;08019;Barcelona;05;012;PP;Partit Popular;40"
+    paste0(
+      bom, "Codi Província;Nom Província;Codi Vegueria;Nom Vegueria;",
+      "Codi Comarca;Nom Comarca;Codi Municipi;Nom Municipi;Districte;",
+      "Secció;Sigles Candidatura;Nom Candidatura;Vots"
+    ),
+    paste0(
+      "8;Barcelona;1;Barcelona;13;Barcelonès;08019;Barcelona;05;012;",
+      "PP;Partit Popular;40"
+    )
   ))
   a <- read_gencat_votes(old, "A20061")
   b <- read_gencat_votes(new, "A20241")
@@ -34,11 +37,16 @@ test_that("read_gencat_votes parses old and new layouts", {
 
 test_that("read_gencat_turnout derives voters from valid + null", {
   p <- write_fixture(c(
-    paste0(bom, "Codi Província;Nom Província;Codi Comarca;Nom Comarca;",
-           "Codi Municipi;Nom Municipi;Districte;Secció;Població;Cens;",
-           "Participació 13:00;Participació 18:00;Participació 20:00;",
-           "Abstenció;Vots nuls;Vots en blanc;Vots a candidatures;Vots vàlids"),
-    "8;Barcelona;13;Barcelonès;08019;Barcelona;5;1;;1000;300;500;700;300;10;20;670;690"
+    paste0(
+      bom, "Codi Província;Nom Província;Codi Comarca;Nom Comarca;",
+      "Codi Municipi;Nom Municipi;Districte;Secció;Població;Cens;",
+      "Participació 13:00;Participació 18:00;Participació 20:00;",
+      "Abstenció;Vots nuls;Vots en blanc;Vots a candidatures;Vots vàlids"
+    ),
+    paste0(
+      "8;Barcelona;13;Barcelonès;08019;Barcelona;5;1;;",
+      "1000;300;500;700;300;10;20;670;690"
+    )
   ))
   t <- read_gencat_turnout(p, "A20061")
   expect_equal(t$census, 1000L)
@@ -60,8 +68,10 @@ test_that("read_mir_mesas aggregates polling stations to sections", {
   row <- function(mesa, census, voters, blank, null, psc, pp) {
     paste(
       "2611300312;09;08;9;019;05;001", mesa, "0801905001X;99;99;00001",
-      sprintf("%08d;%08d;10000;%08d;08000;00000000;00000", census, census,
-              voters),
+      sprintf(
+        "%08d;%08d;10000;%08d;08000;00000000;00000", census, census,
+        voters
+      ),
       sprintf("%08d;00000;%08d;00000", blank, null),
       block("0041", "PSC", psc), block("0046", "PP", pp), empty, "",
       sep = ";"
@@ -91,6 +101,8 @@ test_that("read_mir_mesas rejects malformed files", {
 })
 
 test_that("clean_gencat_names strips BOMs", {
-  expect_equal(clean_gencat_names(c("﻿﻿Codi Municipi", "Vots")),
-               c("muni_code", "votes"))
+  expect_equal(
+    clean_gencat_names(c("﻿﻿Codi Municipi", "Vots")),
+    c("muni_code", "votes")
+  )
 })

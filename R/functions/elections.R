@@ -48,11 +48,7 @@ election_catalog <- function() {
       ),
       label = election_label(type, year, round),
       # Section layout used by the Ajuntament de Barcelona at the time.
-      layout = section_layout(date),
-      # The 2026 file only covers the province of Barcelona.
-      catalonia_scope = dplyr::if_else(
-        election_id == "G20261", "Província de Barcelona", "Catalunya"
-      )
+      layout = section_layout(date)
     )
 }
 

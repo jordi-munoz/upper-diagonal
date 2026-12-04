@@ -1,4 +1,4 @@
-# 04 · Analysis tables -----------------------------------------------------------
+# 04 · Analysis tables ---------------------------------------------------------
 #
 # Builds every table used in the report:
 #   * scope level: Part alta / Resta de Barcelona / Barcelona /
@@ -17,7 +17,7 @@ lookup <- readRDS(file.path(paths$processed, "section_lookup.rds"))
 keys <- c("election_id", "district", "section")
 bcn_code <- "08019"
 
-# Attach layout, barri and study-area flag ----------------------------------------
+# Attach layout, barri and study-area flag -------------------------------------
 
 tag_sections <- function(d) {
   d |>
@@ -35,7 +35,7 @@ tag_sections <- function(d) {
 votes <- tag_sections(votes)
 turnout <- tag_sections(turnout)
 
-# Diagnostics: Barcelona sections without a barri -------------------------------
+# Diagnostics: Barcelona sections without a barri ------------------------------
 unmatched <- turnout |>
   filter(is_bcn, is.na(barri)) |>
   count(election_id, district, name = "n_sections")
@@ -56,14 +56,18 @@ census_check <- turnout |>
   mutate(ratio = A20151 / A20121)
 message(
   "Census ratio A2015/A2012 per study-area section (L2010 -> L2015 match): ",
-  paste(round(quantile(census_check$ratio, c(0, .05, .5, .95, 1),
-                       na.rm = TRUE), 2), collapse = " / ")
+  paste(
+    round(quantile(census_check$ratio, c(0, .05, .5, .95, 1), na.rm = TRUE), 2),
+    collapse = " / "
+  )
 )
 
-# Scope-level aggregates ----------------------------------------------------------
+# Scope-level aggregates -------------------------------------------------------
 
-scopes <- c("Part alta", "Resta de Barcelona", "Barcelona",
-            "Resta de Catalunya", "Catalunya")
+scopes <- c(
+  "Part alta", "Resta de Barcelona", "Barcelona",
+  "Resta de Catalunya", "Catalunya"
+)
 
 expand_scopes <- function(d) {
   bind_rows(
@@ -76,8 +80,7 @@ expand_scopes <- function(d) {
     mutate(scope = factor(scope, levels = scopes))
 }
 
-info <- select(catalog, election_id, date, type, type_label, year, label,
-               catalonia_scope)
+info <- select(catalog, election_id, date, type, type_label, year, label)
 
 shares_scope <- compute_shares(
   expand_scopes(votes), expand_scopes(turnout), c("election_id", "scope")
@@ -93,7 +96,7 @@ turnout_scope <- compute_turnout(
 winners_scope <- find_winner(shares_scope, c("election_id", "scope")) |>
   left_join(info, by = "election_id")
 
-# Barri-level aggregates (all of Barcelona) -------------------------------------
+# Barri-level aggregates (all of Barcelona) ------------------------------------
 
 barri_info <- lookup |>
   filter(layout == "L2015") |>
@@ -119,7 +122,7 @@ winners_barri <- find_winner(shares_barri, c("election_id", "barri")) |>
   left_join(barri_info, by = "barri") |>
   left_join(info, by = "election_id")
 
-# Section-level (study area only) ------------------------------------------------
+# Section-level (study area only) ----------------------------------------------
 
 sec_keys <- c("election_id", "layout", "district", "section")
 
@@ -127,7 +130,8 @@ shares_section <- compute_shares(
   filter(votes, in_area), filter(turnout, in_area), sec_keys
 ) |>
   left_join(select(lookup, layout, district, section, barri, barri_name),
-            by = c("layout", "district", "section")) |>
+    by = c("layout", "district", "section")
+  ) |>
   left_join(info, by = "election_id")
 
 winners_section <- find_winner(shares_section, sec_keys) |>
@@ -136,10 +140,12 @@ winners_section <- find_winner(shares_section, sec_keys) |>
 turnout_section_area <- compute_turnout(filter(turnout, in_area), sec_keys) |>
   left_join(info, by = "election_id")
 
-# Distinctiveness and volatility ---------------------------------------------------
+# Distinctiveness and volatility -----------------------------------------------
 
 dissimilarity <- shares_scope |>
-  filter(scope %in% c("Part alta", "Resta de Catalunya", "Resta de Barcelona")) |>
+  filter(
+    scope %in% c("Part alta", "Resta de Catalunya", "Resta de Barcelona")
+  ) |>
   select(election_id, scope, party, share) |>
   pivot_wider(names_from = scope, values_from = share, values_fill = 0) |>
   group_by(election_id) |>
@@ -155,9 +161,10 @@ volatility_scope <- pedersen_volatility(
   by = "scope"
 ) |>
   left_join(select(info, election_id, date, label, type_label),
-            by = "election_id")
+    by = "election_id"
+  )
 
-# What is inside "Altres" in the study area (top candidacies) -------------------
+# What is inside "Altres" in the study area (top candidacies) ------------------
 
 valid_area <- turnout |>
   filter(in_area) |>
@@ -175,7 +182,7 @@ altres_detail <- votes |>
   ungroup() |>
   left_join(info, by = "election_id")
 
-# Save ------------------------------------------------------------------------------
+# Save -------------------------------------------------------------------------
 
 tables <- list(
   shares_scope = shares_scope,
@@ -197,8 +204,10 @@ saveRDS(tables, file.path(paths$processed, "analysis_tables.rds"))
 
 # Tidy CSV exports for reuse outside R
 iwalk(
-  tables[c("shares_scope", "turnout_scope", "winners_scope", "shares_barri",
-           "winners_barri", "dissimilarity", "volatility")],
+  tables[c(
+    "shares_scope", "turnout_scope", "winners_scope", "shares_barri",
+    "winners_barri", "dissimilarity", "volatility"
+  )],
   \(d, nm) write_csv(d, file.path(paths$tables, paste0(nm, ".csv")))
 )
 

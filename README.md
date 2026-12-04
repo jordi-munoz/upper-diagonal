@@ -10,10 +10,11 @@ i 27 el Putxet i el Farró). S'exclou Vallvidrera, el Tibidabo i les Planes
 
 S'analitzen 20 eleccions (7 al Parlament, 8 al Congrés i 5 municipals) a
 escala de zona, barri i secció censal, i es comparen amb la resta de Barcelona
-i la resta de Catalunya.
+i la resta de Catalunya. Inclou també un breu perfil sociològic (renda, origen,
+edat i llars) a partir de l'Atles de Distribució de Renda de les Llars de l'INE.
 
-**Informe:** [`reports/informe.html`](reports/informe.html) (autocontingut;
-el mapa interactiu necessita connexió per carregar el mapa de fons).
+La versió local es genera a `reports/informe.html` (autocontinguda; el mapa
+interactiu necessita connexió per carregar el mapa de fons).
 
 ## Estructura
 
@@ -23,7 +24,8 @@ upper-diagonal/
 │   ├── raw/
 │   │   ├── electoral/     # resultats per secció (Generalitat) + G20261 (Ministeri)
 │   │   │   └── zips/      # fitxers originals descarregats
-│   │   └── geo/           # cartografia Open Data BCN
+│   │   ├── geo/           # cartografia Open Data BCN
+│   │   └── sociodem/      # INE, Atles de renda (taules 30824 i 30832, Catalunya)
 │   └── processed/         # .rds generats pel pipeline (no editar)
 ├── R/
 │   ├── 00_setup.R         # paquets, rutes i càrrega de funcions
@@ -31,6 +33,7 @@ upper-diagonal/
 │   ├── 02_import_electoral.R
 │   ├── 03_geography.R     # seccions -> barris per a cada traçat
 │   ├── 04_build_tables.R  # taules d'anàlisi (zona, barri, secció)
+│   ├── 05_sociodem.R      # perfil sociològic (renda, origen, edat, llars)
 │   └── functions/         # funcions reutilitzables (provades amb testthat)
 ├── reports/
 │   ├── informe.qmd        # informe Quarto
@@ -59,7 +62,8 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
 | Dades | Font |
 |---|---|
 | Resultats per secció censal 2006–2024 | Generalitat de Catalunya |
-| Congrés 2026 (per mesa, província de Barcelona, provisional) | Ministeri de l'Interior |
+| Congrés 2026 (per mesa, quatre províncies catalanes, provisional) | Ministeri de l'Interior |
+| Renda i indicadors demogràfics per secció censal (2015–2024) | INE, Atles de Distribució de Renda de les Llars (taules 30824 i 30832) |
 | Seccions censals, barris i districtes | Ajuntament de Barcelona, Open Data BCN (CC BY 4.0) |
 
 ## Decisions metodològiques clau
@@ -71,5 +75,7 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
 - **Canvis de seccions**: el traçat 2006–2008 (1.482 seccions) s'assigna a
   barris per màxima superposició. Els de 2010–2012 (1.061) i 2015–2026 (1.068)
   segueixen els barris actuals.
-- **2026**: només hi ha la província de Barcelona, de manera que la
-  comparació «resta de Catalunya» és, aquell any, la resta de la província.
+- **Renda**: l'INE talla la renda de les seccions més riques (40.089 € per
+  persona el 2024); 25 de les 102 seccions de la zona hi arriben, de manera
+  que la renda de la zona és una cota inferior.
+- **Origen**: es mesura amb la nacionalitat, no amb el lloc de naixement.
