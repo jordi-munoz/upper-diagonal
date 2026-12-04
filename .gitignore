@@ -1,0 +1,22 @@
+# R
+.Rhistory
+.RData
+.Rdata
+.Rproj.user/
+.httr-oauth
+.Renviron
+
+# Data: raw, processed and derived tables (reproducible with run_all.R)
+data/
+output/tables/
+*.csv
+*.rds
+*.zip
+*.parquet
+*.xlsx
+
+# Rendered outputs
+reports/*.html
+reports/*_files/
+reports/.quarto/
+/.quarto/

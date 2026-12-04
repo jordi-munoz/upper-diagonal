@@ -1,0 +1,1182 @@
+---
+title: "La part alta de Barcelona a les urnes"
+subtitle: "Evolució electoral de Sarrià, Sant Gervasi, les Tres Torres, el Putxet i Pedralbes, 2006–2026"
+date: today
+date-format: "D MMMM YYYY"
+lang: ca
+format:
+  html:
+    theme: [cosmo, style.scss]
+    toc: true
+    toc-depth: 2
+    toc-location: left
+    toc-title: "Continguts"
+    code-fold: true
+    code-summary: "Codi"
+    code-tools: true
+    embed-resources: true
+    fig-format: png
+    fig-dpi: 160
+    smooth-scroll: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R", "00_setup.R"))
+suppressPackageStartupMessages({
+  library(ggplot2)
+  library(patchwork)
+  library(ggrepel)
+  library(leaflet)
+  library(reactable)
+})
+
+knitr::opts_chunk$set(
+  dev = "ragg_png", fig.align = "center", out.width = "100%",
+  # Keep a copy of every figure for reuse outside the report
+  fig.path = "../output/figures/"
+)
+
+tb <- readRDS(file.path(paths$processed, "analysis_tables.rds"))
+geo <- readRDS(file.path(paths$processed, "geo.rds"))
+lookup <- readRDS(file.path(paths$processed, "section_lookup.rds"))
+
+catalog <- tb$catalog |>
+  mutate(
+    col_label = sub("^[AGM] ", "", label),
+    col_label = sub(" \\((abr|nov)\\)", "\n\\1", col_label),
+    col_label = if_else(election_id == "G20261", paste0(col_label, "*"),
+                        col_label)
+  )
+col_levels <- catalog |> arrange(date) |> pull(col_label) |> unique()
+
+main_parties <- c("Junts", "JxSí", "PSC", "ERC", "PP", "Cs", "Comuns", "Vox")
+
+area_barris <- lookup |>
+  filter(layout == "L2015", in_area) |>
+  distinct(barri, barri_name) |>
+  arrange(barri) |>
+  mutate(short = short_barri(barri_name))
+
+add_cols <- function(d) {
+  d |>
+    select(-any_of(c("col_label"))) |>
+    left_join(select(catalog, election_id, col_label), by = "election_id") |>
+    mutate(col_label = factor(col_label, levels = col_levels))
+}
+
+caption_src <- paste(
+  "Font: Generalitat de Catalunya (resultats per secció censal),",
+  "Ministeri de l'Interior (2026, provisional) i Ajuntament de Barcelona",
+  "(cartografia). Elaboració pròpia."
+)
+
+# Headline numbers used in the text -------------------------------------------
+w_area <- tb$winners_scope |> filter(scope == "Part alta")
+w_cat <- tb$winners_scope |> filter(scope == "Catalunya")
+n_el <- nrow(w_area)
+n_diff_winner <- sum(w_area$winner != w_cat$winner[match(w_area$election_id,
+                                                         w_cat$election_id)])
+n_junts <- sum(w_area$winner %in% c("Junts", "JxSí"))
+n_pp <- sum(w_area$winner == "PP")
+
+sh <- function(eid, sc, p) {
+  tb$shares_scope |>
+    filter(election_id == eid, scope == sc, party == p) |>
+    pull(share)
+}
+tu <- function(eid, sc) {
+  tb$turnout_scope |> filter(election_id == eid, scope == sc) |> pull(turnout)
+}
+turnout_gap <- tb$turnout_scope |>
+  filter(scope %in% c("Part alta", "Resta de Catalunya")) |>
+  select(election_id, scope, turnout) |>
+  pivot_wider(names_from = scope, values_from = turnout) |>
+  mutate(gap = `Part alta` - `Resta de Catalunya`)
+census_area <- tb$turnout_scope |>
+  filter(election_id == "A20241", scope == "Part alta") |>
+  pull(census)
+```
+
+::: {.kpi-row}
+::: {.kpi}
+<div class="kpi-value">`r format(census_area, big.mark = ".", decimal.mark = ",")`</div>
+<div class="kpi-label">electors a la zona (Parlament 2024)</div>
+:::
+::: {.kpi}
+<div class="kpi-value">`r n_diff_winner` de `r n_el`</div>
+<div class="kpi-label">eleccions amb un guanyador diferent del de Catalunya</div>
+:::
+::: {.kpi}
+<div class="kpi-value">`r pct(sh("G20261", "Part alta", "PP"), 1)`</div>
+<div class="kpi-label">vot al PP a les generals de 2026 (`r pct(sh("G20261", "Resta de Catalunya", "PP"), 1)` a la resta de la província)</div>
+:::
+::: {.kpi}
+<div class="kpi-value">`r pp(mean(turnout_gap$gap), 1)`</div>
+<div class="kpi-label">participació mitjana per sobre de la resta de Catalunya</div>
+:::
+:::
+
+## Resum
+
+La **part alta de Barcelona** és un dels territoris electoralment més singulars de Catalunya. Aquest informe en segueix el comportament en `r n_el` eleccions (7 al Parlament, 8 al Congrés i 5 municipals) entre 2006 i 2026, a escala de zona, de barri i de secció censal. Aquí la definim com els cinc barris urbans del districte de Sarrià-Sant Gervasi (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró) més Pedralbes, a les Corts. En deixem fora Vallvidrera, el Tibidabo i les Planes, un barri majoritàriament forestal de Collserola amb un perfil social i electoral diferent.
+
+- **Una hegemonia del centre-dreta que canvia de mans.** CiU va guanyar de manera aclaparadora fins al 2012 (fins a un `r pct(sh("A20101", "Part alta", "Junts"), 1)` el 2010). El procés va fragmentar aquest espai: Junts pel Sí guanya el 2015, Ciutadans el 2017 i el 2019 (municipals), i Junts el 2021, però amb només un 21 %. Des del 2023 el **PP** és la primera força a les generals i, el 2024, també a les autonòmiques (`r pct(sh("A20241", "Part alta", "PP"), 1)`, davant d'un `r pct(sh("A20241", "Part alta", "Junts"), 1)` de Junts). Del total d'eleccions, l'espai CiU/Junts n'ha guanyat `r n_junts` i el PP `r n_pp`.
+- **Molt diferent de la resta del país.** La zona ha tingut un guanyador diferent del de Catalunya en `r n_diff_winner` de les `r n_el` eleccions. La distància entre totes dues distribucions de vot (índex de dissimilitud) oscil·la entre el `r pct(min(tb$dissimilarity$vs_rest_catalonia), 1)` i el `r pct(max(tb$dissimilarity$vs_rest_catalonia), 1)`. El PP hi està sistemàticament sobrerepresentat i el PSC, ERC i la CUP, infrarepresentats.
+- **Dins la zona també hi ha diferències.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits d'àmbit estatal (PP, Cs). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
+- **S'hi vota més.** La participació hi supera sempre la de la resta de Catalunya, de mitjana en `r pp(mean(turnout_gap$gap), 1)`.
+
+::: {.callout-note collapse="true"}
+## Com llegir aquest informe
+
+Els percentatges es calculen sobre **vots vàlids** (candidatures + blanc). Les candidatures s'agrupen en **famílies polítiques** estables: per exemple, *Junts* inclou CiU, DL, CDC, JxCat, Junts+ i Trias per Barcelona, i *Comuns* inclou ICV-EUiA, Catalunya Sí que es Pot, En Comú Podem, Sumar i Barcelona en Comú. Junts pel Sí (2015) es manté a part perquè agrupava CDC i ERC. Els detalls són a la secció [Metodologia](#metodologia).
+
+**Comparacions:** *Resta de Catalunya* és Catalunya sense la zona d'estudi. Per a les generals de 2026 (marcades amb \*), només hi ha dades de la **província de Barcelona**, així que la comparació es fa amb la resta de la província.
+:::
+
+## La zona d'estudi
+
+```{r}
+#| label: fig-context
+#| fig-cap: "Zona d'estudi: Pedralbes i els cinc barris urbans de Sarrià-Sant Gervasi."
+#| fig-width: 9
+#| fig-height: 6.4
+barris_geo <- geo$barris |>
+  mutate(in_area = in_study_area(barri))
+labels_geo <- barris_geo |>
+  filter(in_area) |>
+  mutate(short = short_barri(barri_name)) |>
+  st_point_on_surface()
+labels_xy <- cbind(st_drop_geometry(labels_geo), st_coordinates(labels_geo))
+
+ggplot() +
+  geom_sf(data = barris_geo, aes(fill = in_area), colour = "white",
+          linewidth = 0.35) +
+  geom_sf(data = geo$districts, fill = NA, colour = "#9AA1AA",
+          linewidth = 0.35) +
+  geom_sf(data = st_buffer(st_union(st_buffer(filter(barris_geo, in_area), 2)), -2), fill = NA,
+          colour = ink$area, linewidth = 0.9) +
+  geom_label_repel(
+    data = labels_xy, aes(X, Y, label = short),
+    family = base_family, size = 3.1, colour = ink$text, fill = "white",
+    label.size = 0, label.r = unit(0.15, "lines"), min.segment.length = 0,
+    segment.colour = ink$muted, box.padding = 0.4, seed = 3
+  ) +
+  scale_fill_manual(values = c(`TRUE` = "#E7C3D0", `FALSE` = "#ECEEF0"),
+                    guide = "none") +
+  labs(
+    title = "La part alta dins de Barcelona",
+    subtitle = paste("Barris de la zona d'estudi destacats; línies grises = districtes.",
+                     "Vallvidrera, el Tibidabo i les Planes en queda fora."),
+    caption = "Font: Ajuntament de Barcelona, Open Data BCN."
+  ) +
+  theme_map()
+```
+
+```{r}
+#| label: tbl-barris
+#| tbl-cap: "Barris de la zona d'estudi: electors, participació i guanyador a les darreres eleccions al Parlament (2024) i al Congrés (2026)."
+tbl_barris <- tb$turnout_barri |>
+  filter(election_id %in% c("A20241", "G20261"), in_area) |>
+  select(election_id, barri, barri_name, census, turnout) |>
+  left_join(
+    tb$winners_barri |>
+      select(election_id, barri, winner, winner_share),
+    by = c("election_id", "barri")
+  ) |>
+  pivot_wider(names_from = election_id,
+              values_from = c(census, turnout, winner, winner_share)) |>
+  arrange(barri) |>
+  transmute(
+    Barri = barri_name,
+    Electors = census_A20241,
+    `Participació A 2024` = turnout_A20241,
+    `Guanyador A 2024` = paste0(winner_A20241, " (", pct(winner_share_A20241, 1), ")"),
+    `Participació G 2026` = turnout_G20261,
+    `Guanyador G 2026` = paste0(winner_G20261, " (", pct(winner_share_G20261, 1), ")")
+  )
+
+reactable(
+  tbl_barris,
+  compact = TRUE, striped = TRUE, highlight = TRUE,
+  defaultColDef = colDef(align = "left"),
+  columns = list(
+    Electors = colDef(format = colFormat(separators = TRUE, locales = "ca-ES"),
+                      align = "right"),
+    `Participació A 2024` = colDef(format = colFormat(percent = TRUE, digits = 1),
+                                   align = "right"),
+    `Participació G 2026` = colDef(format = colFormat(percent = TRUE, digits = 1),
+                                   align = "right")
+  )
+)
+```
+
+## Qui guanya?
+
+Primer, la seqüència completa d'eleccions a la part alta en ordre cronològic, sense separar-les per tipus: **qui guanya i qui queda segon** en cadascuna, i la distància entre tots dos.
+
+```{r}
+#| label: fig-winners-seq
+#| fig-cap: "Primer i segon partit a la part alta en cada elecció, en ordre cronològic."
+#| fig-width: 12.5
+#| fig-height: 3.9
+type_abbr <- c(Parlament = "Parl.", `Congrés` = "Congr.", Municipals = "Mun.")
+
+seq_win <- tb$winners_scope |>
+  filter(scope == "Part alta") |>
+  left_join(select(catalog, election_id, col_label), by = "election_id") |>
+  arrange(date) |>
+  mutate(
+    col = paste0(type_abbr[as.character(type_label)], "\n",
+                 gsub("\n", " ", col_label)),
+    col = factor(col, levels = unique(col))
+  )
+
+seq_long <- bind_rows(
+  seq_win |> transmute(col, pos = "1r partit", party = winner,
+                       share = winner_share),
+  seq_win |> transmute(col, pos = "2n partit", party = second,
+                       share = second_share)
+) |>
+  mutate(
+    pos = factor(pos, levels = c("2n partit", "1r partit")),
+    party = as_party_factor(party),
+    txt = text_on(party_colors()[as.character(party)]),
+    lab = paste0(party, "\n", round(100 * share))
+  )
+
+ggplot(seq_long, aes(col, pos)) +
+  geom_tile(aes(fill = party), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = lab, colour = txt), size = 2.6, lineheight = 0.85,
+            family = base_family) +
+  geom_text(
+    data = seq_win,
+    aes(x = col, y = 0.35,
+        label = gsub(" pp", "", if_else(margin < 0.01, pp(margin, 0.1),
+                                        pp(margin, 1)))),
+    inherit.aes = FALSE, size = 2.5, colour = ink$muted, family = base_family
+  ) +
+  annotate("text", x = 0.4, y = 0.35, label = "marge (pp)", hjust = 1,
+           size = 2.5, colour = ink$muted, family = base_family) +
+  scale_colour_identity() +
+  scale_fill_party(name = NULL) +
+  scale_x_discrete(position = "top") +
+  scale_y_discrete(expand = expansion(add = c(0.75, 0.5))) +
+  coord_cartesian(clip = "off") +
+  labs(
+    x = NULL, y = NULL,
+    title = "Vint eleccions a la part alta: guanyador i segon",
+    subtitle = "Percentatge de vot de cada partit; a sota, el marge entre tots dos en punts percentuals",
+    caption = caption_src
+  ) +
+  theme_ud(grid = "none") +
+  theme(
+    legend.position = "bottom",
+    axis.text.x = element_text(size = 8, lineheight = 0.9),
+    axis.text.y = element_text(colour = ink$text, size = 10, face = "bold"),
+    plot.margin = margin(8, 12, 8, 50)
+  ) +
+  guides(fill = guide_legend(nrow = 1))
+```
+
+Fins al 2012, CiU guanyava sempre amb el PP com a segona força i, excepte a les generals de 2008, amb més de 10 punts d'avantatge. Del 2015 al 2021 els marges es redueixen molt: el 2017 Cs supera Junts per només 2 punts, i a les dues generals de 2019 Junts guanya per menys d'un punt. Des del 2023, el PP i Junts es reparteixen les dues primeres posicions, amb l'excepció de les generals de 2023, en què el segon va ser el PSC. A les generals de 2026, el PP treu `r pp(seq_win$margin[seq_win$election_id == "G20261"], 1)` a Junts.
+
+La graella següent desglossa **el guanyador de cada elecció** per barris i hi afegeix, com a referència, la resta de Barcelona i el conjunt de Catalunya. El número és el percentatge de vot del guanyador.
+
+::: {.panel-tabset}
+
+### Gràfic
+
+```{r}
+#| label: fig-winners
+#| fig-cap: "Partit guanyador per elecció i territori."
+#| fig-width: 12
+#| fig-height: 5.6
+row_levels <- c("Part alta", area_barris$short, "Resta de Barcelona", "Catalunya")
+
+win_grid <- bind_rows(
+  tb$winners_scope |>
+    filter(scope %in% c("Part alta", "Resta de Barcelona", "Catalunya")) |>
+    transmute(election_id, row = as.character(scope), winner, winner_share),
+  tb$winners_barri |>
+    filter(in_area) |>
+    transmute(election_id, row = short_barri(barri_name), winner, winner_share)
+) |>
+  left_join(select(catalog, election_id, type_label), by = "election_id") |>
+  add_cols() |>
+  mutate(
+    row = factor(row, levels = rev(row_levels)),
+    txt = text_on(party_colors()[winner]),
+    lab = paste0(winner, "\n", round(100 * winner_share))
+  )
+
+ggplot(win_grid, aes(col_label, row, fill = winner)) +
+  geom_tile(colour = "white", linewidth = 1.1) +
+  geom_text(aes(label = lab, colour = txt), size = 2.45, lineheight = 0.85,
+            family = base_family) +
+  geom_hline(yintercept = c(2.5, length(row_levels) - 0.5), colour = ink$text,
+             linewidth = 0.4) +
+  scale_colour_identity() +
+  scale_fill_party(name = NULL) +
+  scale_x_discrete(position = "top") +
+  facet_grid(. ~ type_label, scales = "free_x", space = "free_x") +
+  labs(
+    x = NULL, y = NULL,
+    title = "Vint anys de centre-dreta, tres colors diferents",
+    subtitle = "Partit guanyador i percentatge de vot",
+    caption = paste(caption_src,
+                    "\n* 2026: la fila «Catalunya» correspon a la província de Barcelona.")
+  ) +
+  theme_ud(grid = "none") +
+  theme(
+    legend.position = "bottom",
+    strip.placement = "outside",
+    axis.text.x = element_text(size = 8.5),
+    axis.text.y = element_text(colour = ink$text, size = 9.5),
+    panel.spacing.x = unit(0.8, "lines")
+  ) +
+  guides(fill = guide_legend(nrow = 1))
+```
+
+### Taula
+
+```{r}
+#| label: tbl-winners
+win_grid |>
+  arrange(col_label) |>
+  transmute(
+    Elecció = paste(type_label, col_label),
+    Territori = as.character(row),
+    Guanyador = winner,
+    `% vot` = round(100 * winner_share, 1)
+  ) |>
+  pivot_wider(names_from = Territori, values_from = c(Guanyador, `% vot`),
+              names_glue = "{Territori} · {.value}") |>
+  reactable(compact = TRUE, striped = TRUE, highlight = TRUE,
+            defaultPageSize = 20,
+            defaultColDef = colDef(minWidth = 110))
+```
+
+:::
+
+Tres fases es veuen clarament:
+
+1. **2006–2012: l'hegemonia de CiU.** CiU guanya totes les eleccions autonòmiques i municipals a tots els barris, sovint per sobre del 45 %. A les generals de 2008, quan el PSC arrasava a Catalunya, la zona ja va votar CiU i Pedralbes, el PP.
+2. **2015–2021: la fragmentació del procés.** El centre-dreta catalanista es divideix (JxSí, Unió, DL/CDC, JxCat, PDeCAT) i apareix un vot unionista que es concentra en Ciutadans, que guanya les autonòmiques de 2017 i les municipals de 2019 (amb Manuel Valls) a Pedralbes, les Tres Torres i Sant Gervasi. El PP ja guanya per poc les generals de 2016, i a les d'abril de 2019 Junts supera ERC a la zona per només `r g19 <- filter(tb$shares_scope, election_id == "G20191", scope == "Part alta"); g19$votes[g19$party == "Junts"] - g19$votes[g19$party == "ERC"]` vots.
+3. **2023–2026: el PP, primera força.** El PP passa al davant a les generals de 2023 i de 2026 i a les autonòmiques de 2024. A les autonòmiques de 2024, Junts encara guanya a Sarrià i al Putxet. A les municipals de 2023, la candidatura de Xavier Trias recupera l'hegemonia de l'antiga CiU (`r pct(sh("M20231", "Part alta", "Junts"), 1)`).
+
+## Evolució del vot a la zona
+
+```{r}
+#| label: fig-lines
+#| fig-cap: "Percentatge de vot de cada família política a la part alta."
+#| fig-width: 10
+#| fig-height: 9.5
+area_lines <- tb$shares_scope |>
+  filter(scope == "Part alta", party %in% main_parties) |>
+  mutate(share = if_else(votes == 0, NA_real_, share),
+         party = as_party_factor(party))
+
+ends <- area_lines |>
+  filter(!is.na(share)) |>
+  group_by(type_label, party) |>
+  slice_max(date, n = 1) |>
+  ungroup()
+
+ggplot(area_lines, aes(date, share, colour = party, group = party)) +
+  geom_line(linewidth = 0.85, na.rm = TRUE) +
+  geom_point(size = 2, na.rm = TRUE) +
+  geom_text_repel(
+    data = ends, aes(label = paste0(party, " ", round(100 * share))),
+    colour = ink$text, family = base_family, size = 3, hjust = 0,
+    direction = "y", nudge_x = 220, segment.colour = "#C4C9CF",
+    segment.size = 0.3, min.segment.length = 0, seed = 1
+  ) +
+  scale_colour_party(name = NULL) +
+  scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA),
+                     expand = expansion(mult = c(0, 0.05))) +
+  scale_x_date(breaks = as.Date(paste0(seq(2006, 2026, 2), "-01-01")), date_labels = "%Y",
+               expand = expansion(mult = c(0.02, 0.07))) +
+  facet_wrap(~type_label, ncol = 1) +
+  labs(
+    x = NULL, y = NULL,
+    title = "De CiU al PP passant per Ciutadans",
+    subtitle = "% de vot vàlid a la part alta (Sarrià-Sant Gervasi sense Vallvidrera + Pedralbes)",
+    caption = caption_src
+  ) +
+  theme_ud() +
+  guides(colour = guide_legend(nrow = 1, override.aes = list(linewidth = 1.2)))
+```
+
+### Pujades i baixades
+
+El mapa de calor mostra el **canvi en punts percentuals respecte a l'elecció anterior del mateix tipus**. Les caselles en blanc són casos en què la comparació no té sentit: Junts i ERC el 2015 i el 2017, quan es van presentar junts com a Junts pel Sí.
+
+```{r}
+#| label: fig-swing
+#| fig-cap: "Canvi de vot a la part alta respecte a l'elecció anterior del mateix tipus (punts percentuals)."
+#| fig-width: 12
+#| fig-height: 4.6
+swing <- tb$shares_scope |>
+  filter(scope == "Part alta", party %in% setdiff(main_parties, "JxSí"),
+         !is.na(swing)) |>
+  mutate(
+    swing = case_when(
+      election_id %in% c("A20151", "A20171") & party %in% c("Junts", "ERC") ~ NA_real_,
+      share == 0 & share_prev == 0 ~ NA_real_,
+      TRUE ~ swing
+    ),
+    party = factor(party, levels = rev(party_levels()))
+  ) |>
+  add_cols()
+
+lim <- max(abs(swing$swing), na.rm = TRUE)
+swing_pal <- c(low = "#B2182B", mid = "#F5F5F5", high = "#2166AC")
+
+ggplot(swing, aes(col_label, party, fill = swing)) +
+  geom_tile(colour = "white", linewidth = 1) +
+  geom_text(
+    aes(label = if_else(is.na(swing), "",
+                        gsub("-", "−", sprintf("%+.1f", 100 * swing))),
+        colour = if_else(abs(swing) > 0.55 * lim, "white", ink$text)),
+    size = 2.6, family = base_family
+  ) +
+  scale_colour_identity() +
+  scale_fill_gradient2(
+    low = swing_pal["low"], mid = swing_pal["mid"], high = swing_pal["high"],
+    midpoint = 0, limits = c(-lim, lim), labels = \(x) pp(x, 1),
+    na.value = "white", name = "Canvi"
+  ) +
+  scale_x_discrete(position = "top") +
+  facet_grid(. ~ type_label, scales = "free_x", space = "free_x") +
+  labs(
+    x = NULL, y = NULL,
+    title = "Les grans transferències de vot",
+    subtitle = "Blau = guanya vot; vermell = en perd. Punts percentuals.",
+    caption = caption_src
+  ) +
+  theme_ud(grid = "none") +
+  theme(legend.position = "right", legend.title = element_text(size = 9),
+        strip.placement = "outside",
+        legend.key.height = unit(1.6, "lines"),
+        axis.text.y = element_text(colour = ink$text))
+```
+
+Els moviments més grans coincideixen amb els moments de reconfiguració de l'espai de centre-dreta: l'ensulsiada de CiU/CDC el 2015, el boom de Ciutadans el 2017 i el seu col·lapse el 2019–2021, i el retorn del vot al PP des del 2019 (novembre). Vox hi entra el 2019 i des de llavors oscil·la entre el 6 i el 12 % (amb l'excepció de les municipals de 2019).
+
+::: {.callout-tip collapse="true"}
+## Què hi ha dins d'«Altres»?
+
+```{r}
+#| label: tbl-altres
+tb$altres_detail |>
+  filter(share >= 0.01) |>
+  arrange(date) |>
+  transmute(Elecció = label, Candidatura = party_raw,
+            `% vot a la zona` = round(100 * share, 1)) |>
+  reactable(compact = TRUE, striped = TRUE, defaultPageSize = 15)
+```
+
+Hi destaquen **Unió** (2015) i el **PDeCAT** (2021 i 2023), dues escissions de l'antiga CiU que a la zona van treure entre 4 i 7,5 punts, molt per sobre de la seva mitjana catalana.
+:::
+
+## Com de diferent és de la resta de Catalunya?
+
+### Sobrerepresentació i infrarepresentació
+
+Per a cada partit, la diferència entre el seu percentatge a la zona i el que obté a la resta de Catalunya. Per sobre de zero, el partit treu més vot a la part alta que a la resta del país.
+
+```{r}
+#| label: fig-gap
+#| fig-cap: "Diferència de vot entre la part alta i la resta de Catalunya (punts percentuals)."
+#| fig-width: 11
+#| fig-height: 6.2
+gap <- tb$shares_scope |>
+  filter(scope %in% c("Part alta", "Resta de Catalunya"),
+         party %in% setdiff(main_parties, "JxSí")) |>
+  select(election_id, date, type_label, scope, party, share, votes) |>
+  pivot_wider(names_from = scope, values_from = c(share, votes)) |>
+  filter(`votes_Part alta` > 0) |>
+  mutate(gap = `share_Part alta` - `share_Resta de Catalunya`,
+         party = as_party_factor(party))
+
+ggplot(gap, aes(date, gap, colour = party)) +
+  geom_hline(yintercept = 0, colour = ink$muted, linewidth = 0.4) +
+  geom_segment(aes(xend = date, y = 0, yend = gap), linewidth = 0.7,
+               lineend = "round") +
+  geom_point(aes(shape = type_label), size = 2.3, fill = "white",
+             stroke = 0.9) +
+  scale_colour_party(guide = "none") +
+  scale_shape_manual(values = c(Parlament = 16, `Congrés` = 21,
+                                Municipals = 17), name = NULL) +
+  scale_y_continuous(labels = \(x) pp(x, 1)) +
+  scale_x_date(date_breaks = "4 years", date_labels = "%Y") +
+  facet_wrap(~party, nrow = 2) +
+  labs(
+    x = NULL, y = NULL,
+    title = "El PP i CiU/Junts, sobrerepresentats; el PSC i ERC, infrarepresentats",
+    subtitle = "% a la part alta menys % a la resta de Catalunya",
+    caption = caption_src
+  ) +
+  theme_ud(grid = "y")
+```
+
+El patró és molt estable. El **PP** hi obté sempre més vot que a la resta de Catalunya (entre 2 i 20 punts més), i l'avantatge s'ha eixamplat des del 2023, quan supera els 15 punts. **CiU/Junts** hi estava molt sobrerepresentada fins al 2016 (entre +10 i +22). Des del 2017 la diferència és molt més petita (+1 a +8), amb l'excepció de les municipals de 2023 amb Trias. El **PSC** hi treu sistemàticament menys vot: fins a −25 punts el 2008 i entre −5 i −14 a les darreres eleccions. **ERC** i els **Comuns** hi tenen sempre menys suport, i **Cs** hi va estar sobrerepresentat durant el seu auge.
+
+### Una distància que no es tanca
+
+L'**índex de dissimilitud** mesura quin percentatge de votants hauria de canviar de partit perquè el resultat de la zona fos idèntic al de la resta (0 = idèntic, 100 = totalment diferent).
+
+```{r}
+#| label: fig-dissim
+#| fig-cap: "Índex de dissimilitud entre la part alta i la resta del territori."
+#| fig-width: 10
+#| fig-height: 4.3
+dis <- tb$dissimilarity |>
+  select(election_id, date, type_label, vs_rest_catalonia, vs_rest_bcn) |>
+  pivot_longer(starts_with("vs_"), names_to = "ref", values_to = "value") |>
+  mutate(ref = recode(ref, vs_rest_catalonia = "vs. resta de Catalunya",
+                      vs_rest_bcn = "vs. resta de Barcelona"))
+year_breaks <- as.Date(paste0(c(2008, 2016, 2024), "-01-01"))
+
+ggplot(dis, aes(date, value, colour = ref)) +
+  geom_line(linewidth = 0.85) +
+  geom_point(size = 2) +
+  scale_colour_manual(values = c("vs. resta de Catalunya" = ink$area,
+                                 "vs. resta de Barcelona" = "#6E7781"),
+                      name = NULL) +
+  scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA)) +
+  scale_x_date(date_labels = "%Y", breaks = year_breaks) +
+  facet_wrap(~type_label, nrow = 1) +
+  labs(x = NULL, y = NULL,
+       title = "La part alta continua votant molt diferent",
+       subtitle = "Índex de dissimilitud de Duncan sobre les famílies de partits",
+       caption = caption_src) +
+  theme_ud()
+```
+
+Al Parlament, la distància va baixar molt els anys 2015 i 2017, quan l'eix nacional (JxSí contra Cs) va organitzar el vot de la mateixa manera a tot el país. A les generals la caiguda arriba el 2019. Des del 2021 torna a créixer, i és màxima a les municipals de 2023, quan el vot a Trias contrasta amb la resta de Catalunya.
+
+### Participació
+
+```{r}
+#| label: fig-turnout
+#| fig-cap: "Participació electoral (% del cens)."
+#| fig-width: 10
+#| fig-height: 4.3
+turn <- tb$turnout_scope |>
+  filter(scope %in% c("Part alta", "Resta de Barcelona", "Resta de Catalunya"))
+ggplot(turn, aes(date, turnout, colour = scope)) +
+  geom_line(linewidth = 0.85) +
+  geom_point(size = 2) +
+  scale_colour_manual(values = c("Part alta" = ink$area,
+                                 "Resta de Barcelona" = "#6E7781",
+                                 "Resta de Catalunya" = "#B4BAC2"),
+                      name = NULL) +
+  scale_y_continuous(labels = \(x) pct(x, 1)) +
+  scale_x_date(date_labels = "%Y", breaks = year_breaks) +
+  facet_wrap(~type_label, nrow = 1) +
+  labs(x = NULL, y = NULL,
+       title = "A la part alta s'hi vota més",
+       subtitle = "Participació sobre el cens",
+       caption = paste(caption_src,
+                       "\n2026: «Resta de Catalunya» = resta de la província de Barcelona.")) +
+  theme_ud()
+```
+
+### La part alta dins de Barcelona
+
+Cada punt és un dels 73 barris de Barcelona. Els barris de la zona d'estudi estan acolorits.
+
+::: {.panel-tabset}
+
+```{r}
+#| label: strip-fun
+#| include: false
+plot_strip <- function(eid) {
+  d <- tb$shares_barri |>
+    filter(election_id == eid, party %in% c("PP", "Junts", "PSC", "ERC", "Vox",
+                                            "Comuns", "Cs")) |>
+    group_by(party) |>
+    # drop parties that are marginal in the city (e.g. Cs after 2021)
+    filter(sum(votes) / sum(valid_votes) >= 0.02) |>
+    ungroup() |>
+    mutate(party = factor(party, levels = rev(party_levels())))
+  bcn <- tb$shares_scope |>
+    filter(election_id == eid, scope == "Barcelona", party %in% d$party) |>
+    mutate(party = factor(party, levels = levels(d$party)))
+  lab <- d |>
+    filter(in_area) |>
+    group_by(party) |>
+    slice_max(share, n = 1) |>
+    ungroup()
+  ggplot(d, aes(share, party)) +
+    geom_point(data = filter(d, !in_area), colour = ink$context, size = 2.2,
+               position = position_jitter(height = 0.15, width = 0, seed = 4)) +
+    geom_point(data = bcn, shape = "|", size = 7, colour = ink$text) +
+    geom_point(data = filter(d, in_area), aes(fill = party), shape = 21,
+               colour = "white", size = 3.2, stroke = 0.6) +
+    geom_text(data = lab, aes(label = short_barri(barri_name)),
+              colour = ink$muted, size = 2.6, family = base_family,
+              vjust = -1.1) +
+    scale_fill_party(guide = "none") +
+    scale_x_continuous(labels = \(x) pct(x, 1)) +
+    labs(x = NULL, y = NULL,
+         title = paste("Vot per barri a Barcelona ·",
+                       catalog$label[catalog$election_id == eid]),
+         subtitle = "Punts de color = barris de la zona; gris = resta de barris; | = Barcelona",
+         caption = caption_src) +
+    theme_ud(grid = "x") +
+    theme(axis.text.y = element_text(colour = ink$text, size = 10))
+}
+```
+
+### Parlament 2024
+
+```{r}
+#| label: fig-strip-a24
+#| fig-width: 10
+#| fig-height: 5
+plot_strip("A20241")
+```
+
+### Congrés 2026
+
+```{r}
+#| label: fig-strip-g26
+#| fig-width: 10
+#| fig-height: 5
+plot_strip("G20261")
+```
+
+### Municipals 2023
+
+```{r}
+#| label: fig-strip-m23
+#| fig-width: 10
+#| fig-height: 5
+plot_strip("M20231")
+```
+
+### Parlament 2017
+
+```{r}
+#| label: fig-strip-a17
+#| fig-width: 10
+#| fig-height: 5
+plot_strip("A20171")
+```
+
+:::
+
+Al Parlament 2024, Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són els quatre barris amb més vot al PP de tota la ciutat, i Sarrià n'és el cinquè. Al Congrés 2026 passa el mateix.
+
+## Els barris
+
+::: {.panel-tabset}
+
+```{r}
+#| label: barri-fun
+#| include: false
+plot_barris <- function(type) {
+  d <- bind_rows(
+    tb$shares_scope |>
+      filter(scope == "Part alta") |>
+      mutate(panel = "Part alta (total)"),
+    tb$shares_barri |>
+      filter(in_area) |>
+      mutate(panel = short_barri(barri_name))
+  ) |>
+    filter(type_label == .env$type, party %in% main_parties) |>
+    mutate(
+      share = if_else(votes == 0, NA_real_, share),
+      party = as_party_factor(party),
+      panel = factor(panel, levels = c("Part alta (total)", area_barris$short))
+    )
+  ggplot(d, aes(date, share, colour = party)) +
+    geom_line(linewidth = 0.7, na.rm = TRUE) +
+    geom_point(size = 1.4, na.rm = TRUE) +
+    scale_colour_party(name = NULL) +
+    scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA)) +
+    scale_x_date(date_labels = "'%y", breaks = unique(d$date)) +
+    facet_wrap(~panel, nrow = 2) +
+    labs(x = NULL, y = NULL,
+         title = paste("Evolució per barri ·", type),
+         subtitle = "% de vot vàlid", caption = caption_src) +
+    theme_ud() +
+    theme(axis.text.x = element_text(size = 7.5)) +
+    guides(colour = guide_legend(nrow = 1,
+                                 override.aes = list(linewidth = 1.2)))
+}
+```
+
+### Parlament
+
+```{r}
+#| label: fig-barris-a
+#| fig-width: 12
+#| fig-height: 6.2
+plot_barris("Parlament")
+```
+
+### Congrés
+
+```{r}
+#| label: fig-barris-g
+#| fig-width: 12
+#| fig-height: 6.2
+plot_barris("Congrés")
+```
+
+### Municipals
+
+```{r}
+#| label: fig-barris-m
+#| fig-width: 12
+#| fig-height: 6.2
+plot_barris("Municipals")
+```
+
+:::
+
+Els barris es mouen gairebé sempre en la mateixa direcció, però amb nivells molt diferents. **Pedralbes** i **les Tres Torres** són sempre els més conservadors (el PP hi supera el 45 % el 2026). **El Putxet i el Farró** és el barri menys conservador de la zona: ERC hi va guanyar les dues generals de 2019 i les municipals de 2019, i el PSC, les generals de 2023. **Sarrià** és el que s'ha mantingut més fidel a Junts, que hi va guanyar el 2017, el 2021 i el 2024 al Parlament.
+
+## Mapes per secció censal
+
+La unitat més petita disponible és la **secció censal** (uns 1.000–1.500 electors). Les eleccions del 2006 al 2008 fan servir el traçat de seccions anterior al 2010 (`r sum(lookup$layout == "L2008" & lookup$in_area)` seccions a la zona). Les posteriors fan servir el traçat actual (`r sum(lookup$layout == "L2015" & lookup$in_area)` seccions).
+
+::: {.callout-warning}
+Als mapes, l'àrea enganya. Les seccions grans del nord de Sarrià i de Pedralbes, amb zones verdes i habitatge de baixa densitat, ocupen molta superfície amb relativament pocs electors, mentre que Sant Gervasi i les Tres Torres concentren moltes seccions petites i denses.
+
+Als mapes de 2006–2008, les seccions del traçat antic no segueixen els límits de barri actuals. Per això es retallen pel contorn actual de la zona, i les línies de barri que s'hi dibuixen són les d'avui.
+:::
+
+### Guanyador per secció
+
+::: {.panel-tabset}
+
+```{r}
+#| label: map-setup
+#| include: false
+area_outline <- geo$barris |>
+  filter(in_study_area(barri))
+# Small buffer in/out removes slivers between neighbouring barri polygons.
+area_union <- st_buffer(st_union(st_buffer(area_outline, 1)), -1)
+
+# Pre-2010 sections do not follow today's barri limits: some large sections
+# in the north of Sarrià reached into the (forest) area of today's
+# Vallvidrera barri. They are counted whole (most of their area and voters
+# are in Sarrià) but clipped to the study-area outline for mapping, so every
+# map shows the same territory.
+sec_area <- geo$sections |>
+  inner_join(select(lookup, layout, district, section, in_area),
+             by = c("layout", "district", "section")) |>
+  filter(in_area) |>
+  st_intersection(area_union) |>
+  clean_polygons()
+
+map_winners <- function(type) {
+  d <- sec_area |>
+    inner_join(
+      tb$winners_section |> filter(type_label == .env$type) |>
+        select(election_id, layout, district, section, winner, winner_share),
+      by = c("layout", "district", "section"),
+      relationship = "many-to-many"
+    ) |>
+    add_cols() |>
+    mutate(winner = as_party_factor(winner))
+  ggplot(d) +
+    geom_sf(aes(fill = winner), colour = "white", linewidth = 0.12) +
+    geom_sf(data = area_outline, fill = NA, colour = ink$text, linewidth = 0.3) +
+    scale_fill_party(name = NULL) +
+    facet_wrap(~col_label, nrow = if (type == "Congrés") 2 else 1) +
+    labs(title = paste("Partit guanyador per secció censal ·", type),
+         subtitle = "Línies fosques = límits de barri",
+         caption = caption_src) +
+    theme_map() +
+    theme(legend.position = "bottom") +
+    guides(fill = guide_legend(nrow = 1))
+}
+```
+
+#### Parlament
+
+```{r}
+#| label: fig-map-win-a
+#| fig-width: 13
+#| fig-height: 3.5
+map_winners("Parlament")
+```
+
+#### Congrés
+
+```{r}
+#| label: fig-map-win-g
+#| fig-width: 12
+#| fig-height: 6.6
+map_winners("Congrés")
+```
+
+#### Municipals
+
+```{r}
+#| label: fig-map-win-m
+#| fig-width: 12
+#| fig-height: 3.9
+map_winners("Municipals")
+```
+
+:::
+
+### Mapa de vot per partit
+
+```{r}
+#| label: map-share-fun
+#| include: false
+map_share <- function(eid, parties) {
+  d_all <- tb$shares_section |>
+    filter(election_id == eid, party %in% parties) |>
+    select(layout, district, section, party, share)
+  maps <- map(parties, \(p) {
+    d <- sec_area |>
+      inner_join(filter(d_all, party == p),
+                 by = c("layout", "district", "section"))
+    ggplot(d) +
+      geom_sf(aes(fill = share), colour = "white", linewidth = 0.1) +
+      geom_sf(data = area_outline, fill = NA, colour = ink$text,
+              linewidth = 0.25) +
+      scale_fill_gradient(low = "#F4F5F6", high = party_colors()[[p]],
+                          labels = \(x) pct(x, 1), name = NULL,
+                          limits = c(0, NA)) +
+      labs(title = p) +
+      theme_map(base_size = 9) +
+      theme(legend.position = "bottom",
+            legend.key.width = unit(1.6, "lines"),
+            legend.key.height = unit(0.5, "lines"),
+            plot.title = element_text(size = 11))
+  })
+  wrap_plots(maps, nrow = 2) +
+    plot_annotation(
+      title = paste("Vot per secció censal ·",
+                    catalog$label[catalog$election_id == eid]),
+      subtitle = "Cada partit té la seva pròpia escala",
+      caption = caption_src,
+      theme = theme_ud()
+    )
+}
+```
+
+::: {.panel-tabset}
+
+#### Parlament 2024
+
+```{r}
+#| label: fig-map-share-a24
+#| fig-width: 12
+#| fig-height: 8
+map_share("A20241", c("PP", "Junts", "PSC", "ERC", "Vox", "Comuns"))
+```
+
+#### Congrés 2026
+
+```{r}
+#| label: fig-map-share-g26
+#| fig-width: 12
+#| fig-height: 8
+map_share("G20261", c("PP", "Junts", "PSC", "ERC", "Vox", "Comuns"))
+```
+
+#### Municipals 2023
+
+```{r}
+#| label: fig-map-share-m23
+#| fig-width: 12
+#| fig-height: 8
+map_share("M20231", c("Junts", "PP", "PSC", "ERC", "Vox", "Comuns"))
+```
+
+#### Parlament 2006
+
+```{r}
+#| label: fig-map-share-a06
+#| fig-width: 12
+#| fig-height: 8
+map_share("A20061", c("Junts", "PP", "PSC", "ERC", "Comuns", "Cs"))
+```
+
+:::
+
+### On s'ha guanyat i perdut vot
+
+Canvi en punts percentuals entre eleccions consecutives del mateix tipus, per secció. Totes dues eleccions comparades fan servir el mateix traçat de seccions.
+
+```{r}
+#| label: map-swing-fun
+#| include: false
+map_swing <- function(eid_from, eid_to, parties) {
+  d_all <- tb$shares_section |>
+    filter(election_id %in% c(eid_from, eid_to), party %in% parties) |>
+    select(election_id, district, section, party, share) |>
+    pivot_wider(names_from = election_id, values_from = share) |>
+    mutate(change = .data[[eid_to]] - .data[[eid_from]])
+  lim <- max(abs(d_all$change), na.rm = TRUE)
+  geo_to <- sec_area |>
+    filter(layout == catalog$layout[catalog$election_id == eid_to])
+  d <- geo_to |>
+    inner_join(d_all, by = c("district", "section")) |>
+    mutate(party = factor(party, levels = parties))
+  ggplot(d) +
+    geom_sf(aes(fill = change), colour = "white", linewidth = 0.1) +
+    geom_sf(data = area_outline, fill = NA, colour = ink$text, linewidth = 0.25) +
+    scale_fill_gradient2(low = "#B2182B", mid = "#F5F5F5", high = "#2166AC",
+                         midpoint = 0, limits = c(-lim, lim),
+                         labels = \(x) pp(x, 1), name = NULL) +
+    facet_wrap(~party, nrow = 1) +
+    labs(
+      title = paste0(
+        "Canvi de vot per secció: ",
+        catalog$label[catalog$election_id == eid_from], " → ",
+        catalog$label[catalog$election_id == eid_to]
+      ),
+      subtitle = "Blau = guanya vot; vermell = en perd (punts percentuals)",
+      caption = caption_src
+    ) +
+    theme_map() +
+    theme(legend.position = "bottom", legend.key.width = unit(2.5, "lines"),
+          legend.key.height = unit(0.5, "lines"),
+          strip.text = element_text(size = 11))
+}
+```
+
+::: {.panel-tabset}
+
+#### Parlament 2021 → 2024
+
+```{r}
+#| label: fig-map-swing-a
+#| fig-width: 13
+#| fig-height: 4.3
+map_swing("A20211", "A20241", c("PP", "Junts", "PSC", "Vox"))
+```
+
+#### Congrés 2023 → 2026
+
+```{r}
+#| label: fig-map-swing-g
+#| fig-width: 13
+#| fig-height: 4.3
+map_swing("G20231", "G20261", c("PP", "Junts", "PSC", "Vox"))
+```
+
+#### Municipals 2019 → 2023
+
+```{r}
+#| label: fig-map-swing-m
+#| fig-width: 13
+#| fig-height: 4.3
+map_swing("M20191", "M20231", c("Junts", "PP", "Cs", "ERC"))
+```
+
+:::
+
+### Mapa interactiu
+
+Passeu el ratolí per sobre de cada secció per veure'n el detall, i canvieu d'elecció amb el selector de capes. La intensitat del color indica el percentatge del guanyador.
+
+```{r}
+#| label: fig-leaflet
+#| fig-cap: "Resultats per secció censal a les darreres eleccions de cada tipus."
+leaf_ids <- c("A20241", "G20261", "M20231")
+
+leaf_data <- map(leaf_ids, \(eid) {
+  top <- tb$shares_section |>
+    filter(election_id == eid, party != "Altres") |>
+    group_by(district, section) |>
+    arrange(desc(share), .by_group = TRUE) |>
+    slice_head(n = 5) |>
+    summarise(
+      detail = paste0(
+        "<span style='color:", party_colors()[party], "'>&#9632;</span> ",
+        party, ": <b>", pct(share), "</b>", collapse = "<br>"
+      ),
+      .groups = "drop"
+    )
+  sec_area |>
+    filter(layout == catalog$layout[catalog$election_id == eid]) |>
+    inner_join(filter(tb$winners_section, election_id == eid) |>
+                 select(district, section, winner, winner_share),
+               by = c("district", "section")) |>
+    inner_join(filter(tb$turnout_section, election_id == eid) |>
+                 select(district, section, turnout, census),
+               by = c("district", "section")) |>
+    inner_join(top, by = c("district", "section")) |>
+    left_join(select(lookup, layout, district, section, barri_name),
+              by = c("layout", "district", "section")) |>
+    mutate(
+      group = catalog$label[catalog$election_id == eid],
+      # unname(): a named vector is serialised to a JSON object, which
+      # Leaflet cannot read as per-feature colours (all polygons turn grey)
+      fill = unname(party_colors()[winner]),
+      opacity = scales::rescale(winner_share, to = c(0.55, 0.95),
+                                from = c(0.15, 0.6)),
+      opacity = pmin(pmax(opacity, 0.55), 0.95),
+      popup = paste0(
+        "<b>", barri_name, "</b> · secció ", sprintf("%02d-%03d", district,
+                                                     section),
+        "<br><span style='color:#5B6470'>", group, " · cens ",
+        format(census, big.mark = ".", decimal.mark = ","), " · participació ", pct(turnout),
+        "</span><hr style='margin:4px 0'>", detail
+      )
+    ) |>
+    st_transform(4326)
+}) |>
+  set_names(map_chr(leaf_ids, \(e) catalog$label[catalog$election_id == e]))
+
+# Local background (all barris of Barcelona) so the map has context even if
+# the tile server cannot be reached (offline, or a viewer that blocks it).
+bcn_barris_wgs <- st_transform(geo$barris, 4326)
+
+m <- leaflet(options = leafletOptions(minZoom = 11)) |>
+  # Esri Light Gray Canvas: no API key needed (CARTO basemaps now require one)
+  addTiles(
+    urlTemplate = paste0(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/",
+      "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    ),
+    attribution = "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    options = tileOptions(maxZoom = 16)
+  ) |>
+  addPolygons(data = bcn_barris_wgs, fillColor = "#ECEEF0", fillOpacity = 0.35,
+              color = "#B4BAC2", weight = 0.8, label = ~barri_name,
+              group = "Barris de Barcelona") |>
+  fitBounds(2.09, 41.375, 2.16, 41.415)
+for (g in names(leaf_data)) {
+  d <- leaf_data[[g]]
+  m <- m |>
+    addPolygons(
+      data = d, group = g, fillColor = ~fill, fillOpacity = ~opacity,
+      color = "white", weight = 0.6,
+      label = lapply(d$popup, htmltools::HTML),
+      highlightOptions = highlightOptions(weight = 2, color = ink$text,
+                                          bringToFront = TRUE)
+    )
+}
+m |>
+  addPolylines(data = st_transform(area_outline, 4326), color = ink$text,
+               weight = 1.2, opacity = 0.8) |>
+  addLayersControl(baseGroups = names(leaf_data),
+                   options = layersControlOptions(collapsed = FALSE)) |>
+  addLegend(
+    position = "bottomright",
+    colors = unname(party_colors()[c("PP", "Junts", "PSC", "ERC", "Cs")]),
+    labels = c("PP", "Junts", "PSC", "ERC", "Cs"),
+    title = "Guanyador", opacity = 0.9
+  )
+```
+
+### Heterogeneïtat interna
+
+Cada punt és una secció censal; la línia horitzontal és el resultat del conjunt de la zona. La dispersió mostra fins a quin punt la part alta no és un bloc homogeni.
+
+```{r}
+#| label: fig-sections-dist
+#| fig-cap: "Distribució del vot per secció censal a les eleccions al Parlament."
+#| fig-width: 12
+#| fig-height: 5.5
+dist_parties <- c("Junts", "PP", "PSC", "Cs", "Vox")
+sec_dist <- tb$shares_section |>
+  filter(type_label == "Parlament", party %in% dist_parties) |>
+  group_by(election_id, party) |>
+  filter(sum(votes) > 0) |>
+  ungroup() |>
+  add_cols() |>
+  mutate(party = as_party_factor(party))
+zone_ref <- tb$shares_scope |>
+  filter(scope == "Part alta", type_label == "Parlament",
+         party %in% dist_parties, votes > 0) |>
+  add_cols() |>
+  mutate(party = as_party_factor(party))
+
+ggplot(sec_dist, aes(col_label, share, colour = party)) +
+  geom_point(position = position_jitter(width = 0.22, height = 0, seed = 5),
+             size = 1.1, alpha = 0.55, stroke = 0) +
+  geom_crossbar(data = zone_ref, aes(ymin = share, ymax = share),
+                width = 0.6, colour = ink$text, linewidth = 0.35) +
+  scale_colour_party(guide = "none") +
+  scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA)) +
+  facet_wrap(~party, nrow = 1, scales = "free_x") +
+  labs(x = NULL, y = NULL,
+       title = "Dins la zona, les seccions divergeixen molt",
+       subtitle = "% de vot per secció censal (punts) i a tota la zona (línia)",
+       caption = caption_src) +
+  theme_ud() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1,
+                                   size = 8))
+```
+
+## Volatilitat
+
+L'**índex de Pedersen** mesura quin percentatge del vot canvia de família política entre dues eleccions consecutives del mateix tipus.
+
+```{r}
+#| label: fig-volatility
+#| fig-cap: "Volatilitat electoral (índex de Pedersen) a la part alta i a Catalunya."
+#| fig-width: 10
+#| fig-height: 4.3
+vol <- tb$volatility |>
+  mutate(scope = recode(scope, Catalunya = "Catalunya*"))
+ggplot(vol, aes(date, volatility, colour = scope)) +
+  geom_line(linewidth = 0.85) +
+  geom_point(size = 2) +
+  scale_colour_manual(values = c("Part alta" = ink$area,
+                                 "Catalunya*" = "#9AA1AA"), name = NULL) +
+  scale_y_continuous(labels = \(x) pct(x, 1), limits = c(0, NA)) +
+  scale_x_date(date_labels = "%Y") +
+  facet_wrap(~type_label, nrow = 1) +
+  labs(x = NULL, y = NULL,
+       title = "Una zona tradicionalment estable que ara és més volàtil que Catalunya",
+       subtitle = "Índex de Pedersen respecte a l'elecció anterior del mateix tipus",
+       caption = paste(caption_src,
+                       "\n* JxSí (2015) es tracta com una família pròpia, cosa que infla la volatilitat del 2015 i el 2017.",
+                       "2026: província de Barcelona.")) +
+  theme_ud()
+```
+
+La volatilitat dels anys 2015–2017 està inflada per la coalició JxSí. Tot i això, la zona ha estat més volàtil que el conjunt de Catalunya en la majoria d'eleccions des del 2015, sobretot a les municipals, on el vot ha passat de CiU a Valls (2019) i a Trias (2023).
+
+## Metodologia {#metodologia}
+
+```{r}
+#| label: method-numbers
+#| include: false
+ov <- lookup |> filter(layout == "L2008", in_area)
+n_low <- sum(ov$overlap_share < 0.9)
+```
+
+**Fonts.** Els resultats per secció censal del 2006 al 2024 provenen de la Generalitat de Catalunya (fitxers `*-Vots-SE.csv` i `*-Participació-SE.csv`). Les generals de 2026 provenen del fitxer d'escrutini per mesa del Ministeri de l'Interior (dades **provisionals**, només província de Barcelona), agregat a secció. La cartografia és de l'Ajuntament de Barcelona (Open Data BCN): seccions censals, barris i districtes actuals, i la capa històrica de seccions vigent fins al 2009.
+
+**Zona d'estudi.** Barris 21 (Pedralbes, districte de les Corts) i 23–27 (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró, districte de Sarrià-Sant Gervasi). S'exclou el barri 22 (Vallvidrera, el Tibidabo i les Planes).
+
+**Canvis de seccions.** Barcelona va redibuixar les seccions censals el 2009–2010 (de 1.482 a 1.061) i les va retocar el 2013–2014 (1.068). Per seguir els barris al llarg del temps:
+
+- *2006–2008*: cada secció del traçat antic s'assigna al barri actual amb què comparteix més superfície. A la zona, `r n_low` de les `r nrow(ov)` seccions tenen menys d'un 90 % de la superfície dins el barri assignat, i la mitjana és del `r pct(mean(ov$overlap_share), 1)`. Algunes seccions grans del nord de Sarrià s'estenien cap a la zona forestal que avui pertany a Vallvidrera. Es compten senceres dins la zona, perquè la major part de la superfície i dels electors és a Sarrià, però als mapes es retallen pel límit actual.
+- *2010–2012*: els codis de secció coincideixen amb el traçat actual. El cens de cada secció de la zona entre 2012 i 2015 varia entre −8 % i +13 %, cosa que confirma que es tracta del mateix territori.
+- *2015–2026*: traçat actual, assignació directa.
+
+**Famílies de partits.** Les sigles s'harmonitzen amb regles explícites (`R/functions/parties.R`): Junts = CiU, DL, CDC, JUNTSxCAT, JxCat, Junts+, Trias per Barcelona; Comuns = ICV-EUiA, CSQEP, En Comú Podem, Catalunya en Comú, Sumar, Barcelona en Comú, Comuns-Front Amplí; Cs inclou Barcelona pel Canvi-Cs (Valls 2019). Unió, PDeCAT, Aliança Catalana, Front Republicà i Valents són a «Altres».
+
+**Indicadors.** Percentatges sobre vots vàlids; participació = votants / cens. El guanyador és la família amb més vots (excloent «Altres»). Índex de dissimilitud = ½ Σ |pᵢ − qᵢ|. Volatilitat de Pedersen = ½ Σ |pᵢ,t − pᵢ,t−1|.
+
+**Limitacions.**
+
+- A les municipals, el total de «Catalunya» suma llistes locals heterogènies; la comparació rellevant és amb la resta de Barcelona.
+- Els fitxers de la Generalitat tenen petites inconsistències internes: per exemple, al Congrés 2015 la suma de vots per candidatura difereix en menys de l'1 % de la xifra de «vots a candidatures» en algunes seccions. Aquí s'utilitzen els vots per candidatura.
+- Les dades de 2026 són de l'escrutini provisional i la data de l'elecció (29-11-2026) s'ha inferit de la marca de temps del fitxer.
+- El vot CERA (residents a l'estranger) no s'assigna a cap secció i no s'inclou a la zona.
+
+**Reproducció.** `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/04`) i renderitza aquest informe.

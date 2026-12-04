@@ -1,0 +1,73 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+$body-color: #1F2328;
+$link-color: #8C1D40;
+$primary: #8C1D40;
+$headings-font-weight: 700;
+$h2-font-size: 1.6rem;
+$h3-font-size: 1.25rem;
+
+/*-- scss:rules --*/
+body {
+  line-height: 1.6;
+}
+
+.quarto-title-block .title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  color: #5B6470;
+}
+
+h2 {
+  margin-top: 2.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid #F3E3E9;
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.9rem;
+  margin: 1.2rem 0 1.6rem;
+}
+
+.kpi {
+  background: #FAF6F7;
+  border-left: 4px solid #8C1D40;
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
+}
+
+.kpi .kpi-value {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.kpi .kpi-label {
+  color: #5B6470;
+  font-size: 0.85rem;
+}
+
+.callout {
+  font-size: 0.95rem;
+}
+
+figure.figure {
+  margin-bottom: 1.6rem;
+}
+
+/* Bootstrap's img { max-width: 100% } distorts Leaflet tiles */
+.leaflet-container img,
+.leaflet-container .leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.leaflet-container {
+  background: #F4F5F6;
+  border-radius: 6px;
+}
