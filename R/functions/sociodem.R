@@ -149,3 +149,158 @@ summarise_profile <- function(d, by) {
     ) |>
     dplyr::relocate("population", .after = "n_sections")
 }
+
+# Birthplace by continent (Ajuntament de Barcelona, padró) ------------------
+#
+# Open Data BCN file pad_mdb_lloc-naix-continent_edat-q_sexe: population on 1
+# January by barri, continent of birth, five-year age group and sex. Codes
+# follow the Catalan alphabetical order of continents (checked against known
+# patterns: Asia-born are a third of el Raval; women dominate at 85+).
+# Spain is part of "Europa". Cells below the disclosure threshold are "..".
+
+#' Decode continent-of-birth codes
+#'
+#' @param code Character codes ("1"-"5", "999").
+birthplace_continent <- function(code) {
+  labels <- c(
+    "1" = "Àfrica", "2" = "Amèrica", "3" = "Àsia", "4" = "Europa",
+    "5" = "Oceania", "999" = "No consta"
+  )
+  factor(unname(labels[code]), levels = unname(labels))
+}
+
+#' Decode padró sex codes (1 = women, 2 = men)
+#'
+#' @param code Character codes.
+padro_sex <- function(code) {
+  unname(c("1" = "Dones", "2" = "Homes")[code])
+}
+
+#' Read the padró population by barri, continent of birth, age and sex
+#'
+#' @param path Path to the Open Data BCN csv.
+#' @return Tibble: barri, barri_name, continent, age_q, age_from, sex, pop,
+#'   confidential.
+read_bcn_padro_continent <- function(path) {
+  if (!file.exists(path)) {
+    stop("File not found: ", path, call. = FALSE)
+  }
+  d <- readr::read_csv(
+    path,
+    col_types = readr::cols(.default = "c"), progress = FALSE
+  )
+  check_columns(
+    d, c("Codi_Barri", "Nom_Barri", "Valor", "LLOC_NAIX_CONTINENT", "EDAT_Q",
+         "SEXE"),
+    path
+  )
+  d |>
+    dplyr::transmute(
+      barri = as.integer(.data$Codi_Barri),
+      barri_name = .data$Nom_Barri,
+      continent = birthplace_continent(.data$LLOC_NAIX_CONTINENT),
+      age_q = as.integer(.data$EDAT_Q),
+      age_from = 5L * .data$age_q,
+      sex = padro_sex(.data$SEXE),
+      pop = suppressWarnings(as.numeric(.data$Valor)),
+      confidential = .data$Valor == ".."
+    )
+}
+
+#' Population by continent of birth and the profile of each group
+#'
+#' @param d Output of read_bcn_padro_continent() (optionally with extra
+#'   grouping columns).
+#' @param by Grouping columns.
+#' @return One row per group and continent: pop, share of the group's
+#'   population, and within each continent the share of women and of people
+#'   aged under 20, 20-64 and 65+. Suppressed cells are left out.
+summarise_origin <- function(d, by) {
+  d |>
+    dplyr::filter(!is.na(.data$pop)) |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(c(by, "continent")))) |>
+    dplyr::summarise(
+      pop_women = sum(.data$pop[.data$sex == "Dones"]),
+      pop_under20 = sum(.data$pop[.data$age_from < 20]),
+      pop_20_64 = sum(.data$pop[.data$age_from >= 20 & .data$age_from < 65]),
+      pop_65plus = sum(.data$pop[.data$age_from >= 65]),
+      pop = sum(.data$pop),
+      .groups = "drop"
+    ) |>
+    tidyr::complete(
+      tidyr::nesting(!!!rlang::syms(by)), .data$continent,
+      fill = list(pop = 0, pop_women = 0, pop_under20 = 0, pop_20_64 = 0,
+                  pop_65plus = 0)
+    ) |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(by))) |>
+    dplyr::mutate(share = .data$pop / sum(.data$pop)) |>
+    dplyr::ungroup() |>
+    dplyr::mutate(
+      pct_women = safe_divide(.data$pop_women, .data$pop),
+      pct_under20 = safe_divide(.data$pop_under20, .data$pop),
+      pct_20_64 = safe_divide(.data$pop_20_64, .data$pop),
+      pct_65plus = safe_divide(.data$pop_65plus, .data$pop)
+    ) |>
+    dplyr::select(dplyr::all_of(by), "continent", "pop", "share",
+                  "pct_women", "pct_under20", "pct_20_64", "pct_65plus")
+}
+
+# Official population (INE, Estadística Continua de Población) --------------
+
+#' Read total population by municipality or census section
+#'
+#' Works with INE tables such as 68542 (municipalities) and 691xx (sections
+#' by province). Keeps both sexes and all ages.
+#'
+#' @param path Path to the INE csv.
+#' @param level Column holding the unit: "Municipios" or "Secciones".
+#' @param year Reference year (1 January).
+#' @return Tibble: code, name, pop.
+read_ine_population <- function(path, level, year) {
+  if (!file.exists(path)) {
+    stop("File not found: ", path, call. = FALSE)
+  }
+  d <- readr::read_delim(
+    path,
+    delim = ";", col_types = readr::cols(.default = "c"),
+    locale = readr::locale(encoding = "UTF-8"), progress = FALSE
+  )
+  names(d) <- gsub("﻿", "", names(d), fixed = TRUE)
+  check_columns(d, c(level, "Sexo", "Edad", "Periodo", "Total"), path)
+  # A unit row has its own level filled and the next finer level empty
+  finer <- c(Municipios = "Secciones")[level]
+  d <- d |>
+    dplyr::filter(
+      !is.na(.data[[level]]), .data$Sexo == "Total",
+      .data$Edad == "Todas las edades", .data$Periodo == as.character(year)
+    )
+  if (!is.na(finer) && finer %in% names(d)) {
+    d <- dplyr::filter(d, is.na(.data[[finer]]))
+  }
+  d |>
+    dplyr::transmute(
+      code = sub(" .*$", "", .data[[level]]),
+      name = sub("^[^ ]+ ", "", .data[[level]]),
+      pop = parse_es_number(.data$Total)
+    )
+}
+
+#' Rank a sub-municipal unit as if it were a municipality of its own
+#'
+#' @param munis Tibble with code (5-digit INE municipality code) and pop.
+#' @param unit_pop Population of the unit.
+#' @param parent Code of the municipality the unit belongs to; its population
+#'   is reduced by unit_pop.
+#' @param provinces Optional 2-digit province codes to restrict the ranking.
+#' @return Integer rank (1 = most populated).
+rank_as_municipality <- function(munis, unit_pop, parent, provinces = NULL) {
+  if (!parent %in% munis$code) {
+    stop("Parent municipality not found: ", parent, call. = FALSE)
+  }
+  if (!is.null(provinces)) {
+    munis <- dplyr::filter(munis, substr(.data$code, 1, 2) %in% provinces)
+  }
+  pops <- munis$pop
+  pops[munis$code == parent] <- pops[munis$code == parent] - unit_pop
+  as.integer(sum(pops > unit_pop) + 1)
+}

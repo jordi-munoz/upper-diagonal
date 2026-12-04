@@ -122,6 +122,30 @@ barri_rank <- socio$profile_barri |>
   mutate(rank_income = rank(-income_person),
          rank_foreign = rank(-pct_foreign)) |>
   filter(in_area)
+# Size of the study area (INE population 1-1-2026, area from the barri map)
+sz <- socio$size
+num_ca <- function(x, accuracy = 1) {
+  scales::number(x, accuracy = accuracy, big.mark = ".", decimal.mark = ",")
+}
+# Catalan ordinals: masculine 1r, 2n, 3r, 4t, 5è...; feminine 1a, 2a...
+ord_ca <- function(n, fem = FALSE) {
+  if (fem) return(paste0(n, "a"))
+  paste0(n, coalesce(c("r", "n", "r", "t")[pmin(n, 5)], "è"))
+}
+# "a, b i c"; prefix is added before every element but the first
+and_ca <- function(x, prefix = "") {
+  x <- paste0(c("", rep(prefix, length(x) - 1)), x)
+  if (length(x) == 1) return(x)
+  paste(paste(head(x, -1), collapse = ", "), "i", tail(x, 1))
+}
+
+# Birthplace (padró 2026)
+orig <- socio$origin_scope
+non_europe <- c("Amèrica", "Àsia", "Àfrica")
+non_eu <- function(u) sum(orig$share[orig$unit == u & orig$continent %in% non_europe])
+os <- function(u, cont, v = "share") {
+  orig[[v]][orig$unit == u & orig$continent == cont]
+}
 r_area <- function(p, v = "income_person") {
   a <- socio$section_area
   format(round(cor(a[[v]], a[[paste0("g26_", p)]], use = "complete.obs"), 2),
@@ -151,6 +175,8 @@ r_area <- function(p, v = "income_person") {
 ## Resum
 
 La **part alta de Barcelona** és un dels territoris electoralment més singulars de Catalunya. Aquest informe en segueix el comportament en `r n_el` eleccions (7 al Parlament, 8 al Congrés i 5 municipals) entre 2006 i 2026, a escala de zona, de barri i de secció censal. Aquí la definim com els cinc barris urbans del districte de Sarrià-Sant Gervasi (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró) més Pedralbes, a les Corts. En deixem fora Vallvidrera, el Tibidabo i les Planes, un barri majoritàriament forestal de Collserola amb un perfil social i electoral diferent.
+
+Hi viuen **`r num_ca(sz$pop_area)` persones** (el `r pct(sz$pop_area / sz$pop_bcn)` de la població de Barcelona) en **`r num_ca(sz$km2_area, 0.1)` km²**, amb una densitat de **`r num_ca(sz$density_area)` habitants per km²**, per sota de la mitjana de la ciutat (`r num_ca(sz$density_bcn)`). Si fos un municipi independent, seria la **`r ord_ca(sz$rank_catalonia, fem = TRUE)` ciutat de Catalunya**, per davant de `r sz$next_catalonia[1]` i `r sz$next_catalonia[2]`, i la **`r ord_ca(sz$rank_spain, fem = TRUE)` d'Espanya**.
 
 - **Una hegemonia del centre-dreta que canvia de mans.** CiU va guanyar de manera aclaparadora fins al 2012 (fins a un `r pct(sh("A20101", "Part alta", "Junts"), 1)` el 2010). El procés va fragmentar aquest espai: Junts pel Sí guanya el 2015, Ciutadans el 2017 i el 2019 (municipals), i Junts el 2021, però amb només un 21 %. Des del 2023 el **PP** és la primera força a les generals i, el 2024, també a les autonòmiques (`r pct(sh("A20241", "Part alta", "PP"), 1)`, davant d'un `r pct(sh("A20241", "Part alta", "Junts"), 1)` de Junts). Del total d'eleccions, l'espai CiU/Junts n'ha guanyat `r n_junts` i el PP `r n_pp`.
 - **Molt diferent de la resta del país.** La zona ha tingut un guanyador diferent del de Catalunya en `r n_diff_winner` de les `r n_el` eleccions. La distància entre totes dues distribucions de vot (índex de dissimilitud) oscil·la entre el `r pct(min(tb$dissimilarity$vs_rest_catalonia), 1)` i el `r pct(max(tb$dissimilarity$vs_rest_catalonia), 1)`. El PP hi està sistemàticament sobrerepresentat i el PSC, ERC i la CUP, infrarepresentats.
@@ -248,7 +274,7 @@ reactable(
 Les dades de l'Atles de Distribució de Renda de les Llars de l'INE (`r socio$year`) permeten descriure els `r format(round(pv("Part alta", "population"), -3), big.mark = ".")` habitants de la zona secció a secció i comparar-los amb la resta de Barcelona i de Catalunya.
 
 - **Renda.** La renda neta per persona és de **`r eur(pv("Part alta", "income_person"))`**, davant de `r eur(pv("Resta de Barcelona", "income_person"))` a la resta de la ciutat i `r eur(pv("Resta de Catalunya", "income_person"))` a la resta de Catalunya. És una xifra mínima: l'INE talla la renda de les seccions més riques a `r eur(income_cap)`, i `r n_capped` de les `r nrow(socio$section_area)` seccions de la zona hi arriben (de les `r n_capped_cat` seccions de tot Catalunya al límit, `r n_capped` són aquí). `r n_top5` seccions de la zona són dins el 5 % de població amb més renda de Catalunya. La distància no s'ha reduït: la renda per persona era `r ratio_txt(2015)` vegades la de la resta de Catalunya el 2015, i `r ratio_txt(socio$year)` vegades el `r socio$year`.
-- **Origen.** Un `r pct(pv("Part alta", "pct_foreign"), 1)` dels residents té nacionalitat estrangera, menys que a la resta de Barcelona (`r pct(pv("Resta de Barcelona", "pct_foreign"), 1)`) i gairebé igual que a la resta de Catalunya (`r pct(pv("Resta de Catalunya", "pct_foreign"), 1)`). Tots els barris de la zona són a la meitat de Barcelona amb menys població estrangera, però dins la zona les seccions van del `r pct(min(socio$section_area$pct_foreign, na.rm = TRUE), 1)` al `r pct(max(socio$section_area$pct_foreign, na.rm = TRUE), 1)`.
+- **Origen.** Un `r pct(pv("Part alta", "pct_foreign"), 1)` dels residents té nacionalitat estrangera, menys que a la resta de Barcelona (`r pct(pv("Resta de Barcelona", "pct_foreign"), 1)`) i gairebé igual que a la resta de Catalunya (`r pct(pv("Resta de Catalunya", "pct_foreign"), 1)`). Tots els barris de la zona són a la meitat de Barcelona amb menys població estrangera, però dins la zona les seccions van del `r pct(min(socio$section_area$pct_foreign, na.rm = TRUE), 1)` al `r pct(max(socio$section_area$pct_foreign, na.rm = TRUE), 1)`. Pel lloc de naixement, un `r pct(non_eu("Part alta"), 1)` ha nascut fora d'Europa, davant del `r pct(non_eu("Resta de Barcelona"), 1)` a la resta de la ciutat. Són sobretot persones nascudes a Amèrica, amb un perfil més femení i més familiar que a la resta de Barcelona (vegeu [D'on venen?](#don-venen)).
 - **Edat i llars.** L'edat mitjana (`r format(round(pv("Part alta", "age_mean"), 1), decimal.mark = ",")` anys) és similar a la de Barcelona, però hi ha més menors (`r pct(pv("Part alta", "pct_under18"), 1)` davant del `r pct(pv("Resta de Barcelona", "pct_under18"), 1)` a la resta de la ciutat), llars més grans (`r format(round(pv("Part alta", "household_size"), 2), decimal.mark = ",")` persones) i menys llars unipersonals. És un perfil de famílies amb fills, més proper al de la resta de Catalunya que al de la ciutat.
 
 ```{r}
@@ -376,6 +402,118 @@ socio_map("income_cl", seq_ramp("#F1EBDD", "#6B4A12"),
     caption = "Font: INE, Atles de Distribució de Renda de les Llars (2024); Ajuntament de Barcelona (cartografia). Elaboració pròpia.",
     theme = theme_ud()
   )
+```
+
+### D'on venen? {#don-venen}
+
+El padró municipal (Ajuntament de Barcelona, 1 de gener de `r socio$padro_year`) classifica els residents de cada barri per continent de naixement, sexe i edat. Té una limitació important: **no separa Espanya de la resta d'Europa**. La categoria «Europa» inclou, doncs, tant els nascuts a Catalunya i a la resta de l'Estat com els immigrants europeus, que probablement tenen un pes rellevant a la zona però no es poden quantificar amb aquestes dades.
+
+```{r}
+#| label: origin-setup
+#| include: false
+cont_cols <- c("Amèrica" = "#3E6FB0", "Àsia" = "#E3A33B", "Àfrica" = "#5E9E5B")
+ob <- socio$origin_barri |>
+  filter(continent %in% non_europe) |>
+  group_by(barri) |>
+  mutate(non_eu = sum(share)) |>
+  ungroup()
+rank_non_eu <- ob |>
+  distinct(barri, in_area, non_eu) |>
+  mutate(rank_low = rank(non_eu))
+am_women_rank <- socio$origin_barri |>
+  filter(continent == "Amèrica", pop >= 200) |>
+  mutate(rank = rank(-pct_women)) |>
+  filter(in_area)
+am_top <- am_women_rank |> filter(rank <= 4) |> arrange(rank)
+```
+
+- **Menys immigració extraeuropea.** Un `r pct(non_eu("Part alta"), 1)` dels residents ha nascut fora d'Europa, davant del `r pct(non_eu("Resta de Barcelona"), 1)` a la resta de la ciutat. Tots sis barris són entre els `r max(rank_non_eu$rank_low[rank_non_eu$in_area])` barris de Barcelona amb menys població nascuda fora d'Europa.
+- **Amèrica, sobretot.** Els nascuts a Amèrica són el `r pct(os("Part alta", "Amèrica"), 1)` de la població (`r pct(os("Resta de Barcelona", "Amèrica"), 1)` a la resta de la ciutat) i gairebé tres de cada quatre dels nascuts fora d'Europa. Els nascuts a Àsia (`r pct(os("Part alta", "Àsia"), 1)`) i a l'Àfrica (`r pct(os("Part alta", "Àfrica"), 1)`) hi pesen la meitat que a la resta de Barcelona.
+- **Una immigració americana feminitzada...** El `r pct(os("Part alta", "Amèrica", "pct_women"), 1)` dels nascuts a Amèrica són dones (`r pct(os("Resta de Barcelona", "Amèrica", "pct_women"), 1)` a la resta de la ciutat). `r and_ca(am_top$barri_name)` són el `r and_ca(ord_ca(am_top$rank), "el ")` barri de Barcelona on aquest grup és més femení (entre els barris amb almenys 200 nascuts a Amèrica).
+- **...i també familiar.** Al mateix temps, entre els nascuts a Amèrica hi ha més menors de 20 anys (`r pct(os("Part alta", "Amèrica", "pct_under20"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_under20"), 1)`) i més gent gran (`r pct(os("Part alta", "Amèrica", "pct_65plus"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_65plus"), 1)`). Aquest patró és compatible amb dos perfils que conviuen: dones en edat de treballar, sovint ocupades en el servei domèstic i les cures de les llars de la zona, i famílies llatinoamericanes amb fills i avis. Les dades per continent no permeten separar-los.
+- **Àsia, un perfil molt diferent del de la resta de la ciutat.** A la resta de Barcelona, la immigració asiàtica és majoritàriament masculina i en edat de treballar (`r pct(os("Resta de Barcelona", "Àsia", "pct_women"), 1)` de dones, `r pct(os("Resta de Barcelona", "Àsia", "pct_under20"), 1)` de menors de 20 anys). A la part alta és majoritàriament femenina (`r pct(os("Part alta", "Àsia", "pct_women"), 1)`) i amb molts més joves (`r pct(os("Part alta", "Àsia", "pct_under20"), 1)` de menors de 20 anys).
+
+```{r}
+#| label: fig-origin
+#| fig-cap: "Població nascuda fora d'Europa per continent de naixement (padró 2026)."
+#| fig-width: 11
+#| fig-height: 4.6
+orig_units <- c("Part alta", area_barris$short, "Resta de Barcelona")
+orig_plot <- bind_rows(
+  orig |>
+    filter(unit %in% c("Part alta", "Resta de Barcelona")) |>
+    transmute(unit = as.character(unit), continent, share),
+  ob |>
+    filter(in_area) |>
+    transmute(unit = short_barri(barri_name), continent, share)
+) |>
+  filter(continent %in% non_europe) |>
+  mutate(
+    continent = factor(continent, levels = rev(non_europe)),
+    unit = factor(unit, levels = rev(orig_units))
+  )
+orig_tot <- orig_plot |>
+  group_by(unit) |>
+  summarise(share = sum(share), .groups = "drop")
+orig_lab <- orig_plot |>
+  filter(continent == "Amèrica") |>
+  mutate(lab = pct(share))
+
+ggplot(orig_plot, aes(share, unit, fill = continent)) +
+  geom_col(width = 0.68, colour = "white", linewidth = 0.5) +
+  geom_text(data = orig_lab, aes(x = share / 2, label = lab), colour = "white",
+            size = 2.9, family = base_family) +
+  geom_text(data = orig_tot,
+            aes(x = share, y = unit, label = paste0(" ", pct(share))),
+            inherit.aes = FALSE, hjust = 0, size = 3.1,
+            colour = ink$text, family = base_family, fontface = "bold") +
+  geom_hline(yintercept = c(1.5, length(orig_units) - 0.5),
+             colour = ink$muted, linewidth = 0.3) +
+  scale_fill_manual(values = cont_cols, breaks = non_europe, name = NULL) +
+  scale_x_continuous(labels = \(x) pct(x, 1),
+                     expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "% de la població", y = NULL,
+       title = "A la part alta, la immigració extraeuropea pesa la meitat",
+       subtitle = "Població nascuda a Amèrica, Àsia i l'Àfrica (en negreta, el total nascut fora d'Europa)",
+       caption = "Font: Ajuntament de Barcelona, lectura del padró a 1-1-2026. Elaboració pròpia.") +
+  theme_ud(grid = "x") +
+  theme(axis.text.y = element_text(colour = ink$text, size = 9.5))
+```
+
+```{r}
+#| label: fig-origin-pyramid
+#| fig-cap: "Estructura per edat i sexe de la població nascuda a Amèrica i a Àsia: part alta i resta de Barcelona (padró 2026)."
+#| fig-width: 11
+#| fig-height: 7
+age_labels <- c(paste0(seq(0, 80, 5), "–", seq(4, 84, 5)), "85+")
+pyr <- socio$origin_pyramid |>
+  filter(continent %in% c("Amèrica", "Àsia")) |>
+  mutate(age_from = pmin(age_from, 85L)) |>
+  group_by(unit, continent, age_from, sex) |>
+  summarise(share = sum(share), .groups = "drop") |>
+  mutate(
+    age = factor(age_labels[age_from / 5 + 1], levels = age_labels),
+    x = if_else(sex == "Homes", -share, share),
+    continent = paste("Nascuts a", continent)
+  )
+lim <- max(abs(pyr$x))
+
+ggplot(pyr, aes(x, age, fill = sex)) +
+  geom_col(width = 0.85) +
+  geom_vline(xintercept = 0, colour = ink$text, linewidth = 0.3) +
+  scale_fill_manual(values = c(Dones = "#D9762B", Homes = "#3B6DB0"),
+                    name = NULL) +
+  scale_x_continuous(labels = \(x) pct(abs(x), 1), limits = c(-lim, lim),
+                     breaks = c(-0.08, -0.04, 0, 0.04, 0.08)) +
+  scale_y_discrete(breaks = age_labels[c(TRUE, FALSE)]) +
+  facet_grid(continent ~ unit) +
+  labs(x = "% del grup", y = NULL,
+       title = "Més dones i més infants entre els immigrants de la part alta",
+       subtitle = "Piràmide de cada grup: homes a l'esquerra, dones a la dreta (% sobre el total del grup)",
+       caption = "Font: Ajuntament de Barcelona, lectura del padró a 1-1-2026. Elaboració pròpia.") +
+  theme_ud(grid = "x") +
+  theme(strip.text.y = element_text(angle = 0),
+        panel.spacing.x = unit(2, "lines"))
 ```
 
 ### Renda i vot
@@ -1360,7 +1498,7 @@ ov <- lookup |> filter(layout == "L2008", in_area)
 n_low <- sum(ov$overlap_share < 0.9)
 ```
 
-**Fonts.** Els resultats per secció censal del 2006 al 2024 provenen de la Generalitat de Catalunya (fitxers `*-Vots-SE.csv` i `*-Participació-SE.csv`). Les generals de 2026 provenen dels fitxers d'escrutini per mesa del Ministeri de l'Interior per a les quatre províncies catalanes (dades **provisionals**), agregats a secció. La cartografia és de l'Ajuntament de Barcelona (Open Data BCN): seccions censals, barris i districtes actuals, i la capa històrica de seccions vigent fins al 2009. Els indicadors socioeconòmics provenen de l'Atles de Distribució de Renda de les Llars de l'INE (taules 30824 i 30832, any 2024).
+**Fonts.** Els resultats per secció censal del 2006 al 2024 provenen de la Generalitat de Catalunya (fitxers `*-Vots-SE.csv` i `*-Participació-SE.csv`). Les generals de 2026 provenen dels fitxers d'escrutini per mesa del Ministeri de l'Interior per a les quatre províncies catalanes (dades **provisionals**), agregats a secció. La cartografia és de l'Ajuntament de Barcelona (Open Data BCN): seccions censals, barris i districtes actuals, i la capa històrica de seccions vigent fins al 2009. Els indicadors socioeconòmics provenen de l'Atles de Distribució de Renda de les Llars de l'INE (taules 30824 i 30832, any 2024), i la població per continent de naixement, edat i sexe, de la lectura del padró municipal a 1 de gener de 2026 (Ajuntament de Barcelona, Open Data BCN). La població total de la zona i dels municipis per al rànquing de ciutats és la de l'Estadística Continua de Població de l'INE a 1 de gener de 2026 (taules 69129 i 68542). La superfície es calcula sobre la cartografia de barris i la densitat és bruta: inclou parcs, equipaments i el vessant de Collserola, cosa que rebaixa sobretot la densitat de Pedralbes i Sarrià.
 
 **Zona d'estudi.** Barris 21 (Pedralbes, districte de les Corts) i 23–27 (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró, districte de Sarrià-Sant Gervasi). S'exclou el barri 22 (Vallvidrera, el Tibidabo i les Planes).
 
@@ -1382,6 +1520,7 @@ n_low <- sum(ov$overlap_share < 0.9)
 - El vot CERA (residents a l'estranger) no s'assigna a cap secció i no s'inclou a la zona.
 
 - L'INE no publica la renda de les seccions més riques: per sobre d'un llindar, totes tenen el mateix valor (40.089 € de renda neta per persona el 2024). A la part alta passa en `r n_capped` de les `r nrow(socio$section_area)` seccions, de manera que la renda mitjana de la zona i de diversos barris és una **cota inferior**.
-- L'«origen» es mesura amb la nacionalitat (percentatge de població amb nacionalitat estrangera), no amb el lloc de naixement: les persones nascudes a l'estranger que tenen nacionalitat espanyola compten com a espanyoles, i les dades no permeten distingir el país d'origen.
+- L'origen es mesura de dues maneres. Per **nacionalitat** (INE, per secció, 2024), les persones nascudes a l'estranger amb nacionalitat espanyola compten com a espanyoles. Per **continent de naixement** (padró, per barri, 2026), la categoria «Europa» inclou Espanya, de manera que no es poden separar els immigrants europeus dels nascuts aquí. El padró amaga les cel·les amb molt pocs casos (`r socio$padro_suppressed$cells[socio$padro_suppressed$in_area]` cel·les a la zona, marcades «..»), que aquí es compten com a zero; l'efecte sobre els percentatges és molt petit.
+- Els codis de continent del fitxer del padró no porten etiqueta. S'han interpretat en l'ordre alfabètic català (1 Àfrica, 2 Amèrica, 3 Àsia, 4 Europa, 5 Oceania), cosa que quadra amb patrons coneguts: per exemple, els nascuts a Àsia són un terç dels residents del Raval.
 
 **Reproducció.** `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/05`) i renderitza aquest informe.

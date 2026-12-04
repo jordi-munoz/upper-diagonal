@@ -64,6 +64,8 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
 | Resultats per secció censal 2006–2024 | Generalitat de Catalunya |
 | Congrés 2026 (per mesa, quatre províncies catalanes, provisional) | Ministeri de l'Interior |
 | Renda i indicadors demogràfics per secció censal (2015–2024) | INE, Atles de Distribució de Renda de les Llars (taules 30824 i 30832) |
+| Població per municipi i per secció censal de Barcelona (1-1-2026) | INE, Estadística Continua de Població (taules 68542 i 69129) |
+| Població per barri, continent de naixement, edat i sexe (padró 2026) | Ajuntament de Barcelona, Open Data BCN (`pad_mdb_lloc-naix-continent_edat-q_sexe`) |
 | Seccions censals, barris i districtes | Ajuntament de Barcelona, Open Data BCN (CC BY 4.0) |
 
 ## Decisions metodològiques clau
@@ -78,4 +80,6 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
 - **Renda**: l'INE talla la renda de les seccions més riques (40.089 € per
   persona el 2024); 25 de les 102 seccions de la zona hi arriben, de manera
   que la renda de la zona és una cota inferior.
-- **Origen**: es mesura amb la nacionalitat, no amb el lloc de naixement.
+- **Origen**: per nacionalitat (INE, secció) i per continent de naixement
+  (padró, barri). Al padró, «Europa» inclou Espanya; els codis de continent
+  s'interpreten en ordre alfabètic català (1 Àfrica … 5 Oceania).

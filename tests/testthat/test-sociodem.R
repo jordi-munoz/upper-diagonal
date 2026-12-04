@@ -119,3 +119,101 @@ test_that("weighted_percentile ranks by cumulative weight, ignoring NA", {
   expect_equal(out, c(5 / 5, 1 / 5, NA, 4 / 5))
   expect_equal(weighted_percentile(c(5, 6), c(NA, 2)), c(NA, 1))
 })
+
+padro_fixture <- function() {
+  write_fixture(c(
+    paste0(
+      "Data_Referencia,Codi_Districte,Nom_Districte,Codi_Barri,Nom_Barri,",
+      "Valor,LLOC_NAIX_CONTINENT,EDAT_Q,SEXE"
+    ),
+    "2026-01-01,5,Sarrià-Sant Gervasi,23,Sarrià,10,2,5,1",
+    "2026-01-01,5,Sarrià-Sant Gervasi,23,Sarrià,5,2,5,2",
+    "2026-01-01,5,Sarrià-Sant Gervasi,23,Sarrià,..,3,0,2",
+    "2026-01-01,5,Sarrià-Sant Gervasi,23,Sarrià,85,4,14,1",
+    paste0(
+      '2026-01-01,1,Ciutat Vella,4,"Sant Pere, Santa Caterina i la Ribera",',
+      "20,1,2,2"
+    )
+  ))
+}
+
+test_that("birthplace_continent and padro_sex decode Open Data BCN codes", {
+  expect_equal(
+    as.character(birthplace_continent(c("1", "2", "3", "4", "5", "999"))),
+    c("Àfrica", "Amèrica", "Àsia", "Europa", "Oceania", "No consta")
+  )
+  expect_equal(padro_sex(c("1", "2")), c("Dones", "Homes"))
+})
+
+test_that("read_bcn_padro_continent parses counts, codes and ages", {
+  out <- read_bcn_padro_continent(padro_fixture())
+  expect_named(out, c(
+    "barri", "barri_name", "continent", "age_q", "age_from", "sex", "pop",
+    "confidential"
+  ))
+  expect_equal(nrow(out), 5)
+  expect_equal(out$barri, c(23L, 23L, 23L, 23L, 4L))
+  expect_equal(out$barri_name[5], "Sant Pere, Santa Caterina i la Ribera")
+  expect_equal(out$age_from, c(25L, 25L, 0L, 70L, 10L))
+  expect_equal(out$sex[1:2], c("Dones", "Homes"))
+  # ".." marks a suppressed small cell
+  expect_true(is.na(out$pop[3]))
+  expect_equal(out$confidential, c(FALSE, FALSE, TRUE, FALSE, FALSE))
+  expect_error(read_bcn_padro_continent("nope.csv"), "File not found")
+  expect_error(
+    read_bcn_padro_continent(write_fixture(c("a,b", "1,2"))),
+    "Missing columns"
+  )
+})
+
+test_that("summarise_origin gives shares and the profile of each group", {
+  d <- read_bcn_padro_continent(padro_fixture())
+  out <- summarise_origin(d, "barri")
+  s <- out |> filter(barri == 23L)
+  expect_equal(s$pop[s$continent == "Amèrica"], 15)
+  expect_equal(s$share[s$continent == "Amèrica"], 15 / 100)
+  expect_equal(s$share[s$continent == "Europa"], 85 / 100)
+  expect_equal(s$pct_women[s$continent == "Amèrica"], 10 / 15)
+  expect_equal(s$pct_20_64[s$continent == "Amèrica"], 1)
+  expect_equal(s$pct_65plus[s$continent == "Europa"], 1)
+  expect_equal(s$pct_under20[s$continent == "Europa"], 0)
+  # suppressed cells do not count
+  expect_equal(s$pop[s$continent == "Àsia"], 0)
+  expect_true(is.na(s$pct_women[s$continent == "Àsia"]))
+})
+
+test_that("read_ine_population keeps totals for the requested level and year", {
+  bom <- "﻿"
+  p <- write_fixture(c(
+    paste0(bom, "Provincias;Municipios;Secciones;Sexo;Edad;Periodo;Total"),
+    "08 Barcelona;08019 Barcelona;;Total;Todas las edades;2026;1.717.247",
+    paste0("08 Barcelona;08019 Barcelona;0801905001 Barcelona sección 05001;",
+           "Total;Todas las edades;2026;1.882"),
+    paste0("08 Barcelona;08019 Barcelona;0801905001 Barcelona sección 05001;",
+           "Total;Todas las edades;2025;1.895"),
+    paste0("08 Barcelona;08019 Barcelona;0801905001 Barcelona sección 05001;",
+           "Mujeres;Todas las edades;2026;1.000"),
+    paste0("08 Barcelona;08019 Barcelona;0801905002 Barcelona sección 05002;",
+           "Total;De 0 a 4 años;2026;50")
+  ))
+  s <- read_ine_population(p, "Secciones", 2026)
+  expect_equal(s, tibble::tibble(code = "0801905001",
+                                 name = "Barcelona sección 05001", pop = 1882))
+  m <- read_ine_population(p, "Municipios", 2026)
+  expect_equal(m$code, "08019")
+  expect_equal(m$pop, 1717247)
+  expect_error(read_ine_population("nope.csv", "Municipios", 2026),
+               "File not found")
+})
+
+test_that("rank_as_municipality splits a unit off its parent and ranks it", {
+  munis <- tibble::tibble(
+    code = c("08019", "08101", "25120", "28079"),
+    pop = c(1000, 300, 150, 3000)
+  )
+  # 160 taken from 08019: 840, 300, 160, 150 in Catalonia
+  expect_equal(rank_as_municipality(munis, 160, "08019",
+                                    provinces = c("08", "25")), 3L)
+  expect_equal(rank_as_municipality(munis, 160, "08019"), 4L)
+  expect_error(rank_as_municipality(munis, 160, "99999"), "not found")
+})
