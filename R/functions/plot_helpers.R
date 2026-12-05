@@ -152,3 +152,38 @@ short_barri <- function(x) {
     "les Tres Torres" = "Tres Torres"
   )
 }
+
+#' Export a figure as an editable vector PDF plus the data behind it
+#'
+#' The PDF is written with the Cairo device, which embeds the report fonts and
+#' keeps text as text (editable in Illustrator, Inkscape, etc.). The data is
+#' written as UTF-8 CSV with a byte-order mark so that Excel reads accents.
+#'
+#' @param plot A ggplot object.
+#' @param data Data frame with the data shown in the figure (sf geometry is
+#'   dropped).
+#' @param name File name without extension.
+#' @param width,height Size in inches.
+#' @param dir Output directory (created if needed).
+#' @return Invisibly, a named character vector with the `pdf` and `csv` paths.
+export_figure <- function(plot, data, name, width, height,
+                          dir = here::here("output", "figures", "fig-export")) {
+  if (!inherits(plot, "ggplot")) {
+    stop("`plot` must be a ggplot object.", call. = FALSE)
+  }
+  if (!is.data.frame(data)) {
+    stop("`data` must be a data frame.", call. = FALSE)
+  }
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  out <- c(
+    pdf = file.path(dir, paste0(name, ".pdf")),
+    csv = file.path(dir, paste0(name, ".csv"))
+  )
+  ggplot2::ggsave(
+    out[["pdf"]], plot,
+    width = width, height = height, device = grDevices::cairo_pdf
+  )
+  if (inherits(data, "sf")) data <- sf::st_drop_geometry(data)
+  readr::write_excel_csv(data, out[["csv"]], na = "")
+  invisible(out)
+}

@@ -20,3 +20,6 @@ reports/*.html
 reports/*_files/
 reports/.quarto/
 /.quarto/
+
+# Editable figure exports (PDF + data), regenerated with the report
+output/figures/fig-export/

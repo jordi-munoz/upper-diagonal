@@ -44,3 +44,38 @@ test_that("themes and party scales build valid ggplot objects", {
     unname(party_colors()[c("PP", "PSC")])
   )
 })
+
+test_that("export_figure writes a vector PDF and the data as CSV", {
+  dir <- withr::local_tempdir()
+  p <- ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) +
+    ggplot2::geom_point()
+  d <- data.frame(party = c("PP", "ERC"), share = c(0.4, 0.2))
+  out <- export_figure(p, d, "fig-test", width = 4, height = 3, dir = dir)
+  expect_named(out, c("pdf", "csv"))
+  expect_true(all(file.exists(out)))
+  # A PDF file, not a raster image
+  expect_identical(readBin(out[["pdf"]], "raw", 4), charToRaw("%PDF"))
+  csv <- readr::read_csv(out[["csv"]], show_col_types = FALSE)
+  expect_equal(csv$party, d$party)
+  expect_equal(csv$share, d$share)
+})
+
+test_that("export_figure drops sf geometry from the data", {
+  dir <- withr::local_tempdir()
+  pts <- sf::st_as_sf(
+    data.frame(id = 1:2, lon = c(2.1, 2.2), lat = c(41.4, 41.5)),
+    coords = c("lon", "lat"), crs = 4326
+  )
+  p <- ggplot2::ggplot(pts) +
+    ggplot2::geom_sf()
+  out <- export_figure(p, pts, "fig-sf", width = 3, height = 3, dir = dir)
+  csv <- readr::read_csv(out[["csv"]], show_col_types = FALSE)
+  expect_named(csv, "id")
+})
+
+test_that("export_figure validates its inputs", {
+  d <- data.frame(a = 1)
+  p <- ggplot2::ggplot(d)
+  expect_error(export_figure("no", d, "x", 1, 1, tempdir()), "ggplot")
+  expect_error(export_figure(p, "no", "x", 1, 1, tempdir()), "data frame")
+})
