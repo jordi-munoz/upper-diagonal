@@ -96,6 +96,12 @@ turnout_scope <- compute_turnout(
 winners_scope <- find_winner(shares_scope, c("election_id", "scope")) |>
   left_join(info, by = "election_id")
 
+# Right vs left and pro-sovereignty vs state-wide parties
+blocs_scope <- compute_bloc_shares(
+  expand_scopes(votes), expand_scopes(turnout), c("election_id", "scope")
+) |>
+  left_join(info, by = "election_id")
+
 # Barri-level aggregates (all of Barcelona) ------------------------------------
 
 barri_info <- lookup |>
@@ -116,6 +122,10 @@ turnout_barri <- compute_turnout(
   filter(turnout, is_bcn, !is.na(barri)), c("election_id", "barri")
 ) |>
   left_join(barri_info, by = "barri") |>
+  left_join(info, by = "election_id")
+
+# The five barris with the lowest turnout in each election, pooled
+turnout_low <- low_turnout_barris(turnout_barri, n = 5) |>
   left_join(info, by = "election_id")
 
 winners_barri <- find_winner(shares_barri, c("election_id", "barri")) |>
@@ -188,8 +198,10 @@ tables <- list(
   shares_scope = shares_scope,
   turnout_scope = turnout_scope,
   winners_scope = winners_scope,
+  blocs_scope = blocs_scope,
   shares_barri = shares_barri,
   turnout_barri = turnout_barri,
+  turnout_low = turnout_low,
   winners_barri = winners_barri,
   shares_section = shares_section,
   winners_section = winners_section,
@@ -205,7 +217,8 @@ saveRDS(tables, file.path(paths$processed, "analysis_tables.rds"))
 # Tidy CSV exports for reuse outside R
 iwalk(
   tables[c(
-    "shares_scope", "turnout_scope", "winners_scope", "shares_barri",
+    "shares_scope", "turnout_scope", "winners_scope", "blocs_scope",
+    "turnout_low", "shares_barri",
     "winners_barri", "dissimilarity", "volatility"
   )],
   \(d, nm) write_csv(d, file.path(paths$tables, paste0(nm, ".csv")))

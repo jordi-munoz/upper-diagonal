@@ -100,3 +100,57 @@ party_long_names <- function() {
 as_party_factor <- function(x) {
   factor(x, levels = party_levels())
 }
+
+# Political blocs --------------------------------------------------------------
+#
+# Two axes. Ideology: right (Junts, PP, Cs, Vox) vs left (PSC, ERC, Comuns,
+# CUP). National: pro-sovereignty (Junts, ERC, CUP, JxSí) vs state-wide parties
+# (PSC, PP, Cs, Vox), with Comuns on their own. JxSí has no ideology bloc
+# because it joined CDC and ERC. Minor candidacies in "Altres" are added when
+# they are relevant in some election (Unió, PDeCAT, Aliança, Front Republicà).
+
+#' Regex patterns (on upper-case acronyms) for minor candidacies in each bloc
+bloc_minor_patterns <- function() {
+  c(
+    Dreta = "^UNI[OÓ]|PDECAT|ALIAN[CÇ]A|^PXC$|^VALENTS|^SALF$|^UPYD$",
+    Esquerra = "FRONT REPUBLIC|M[AÁ]S PA[IÍ]S",
+    Sobiranistes = paste0(
+      "^SI$|^RI[.]CAT$|PDECAT|FRONT REPUBLIC|PRIM[AÀ]RIES|ALIAN[CÇ]A|",
+      "^ALHORA$"
+    ),
+    Estatals = "^SALF$|^UPYD$"
+  )
+}
+
+#' Assign candidacies to ideological and national blocs
+#'
+#' @param party Character vector of families (output of harmonize_party()).
+#' @param party_raw Character vector of raw acronyms, same length.
+#' @return Tibble with columns `ideology` ("Dreta", "Esquerra" or NA) and
+#'   `national` ("Sobiranistes", "Estatals", "Comuns" or NA).
+party_blocs <- function(party, party_raw) {
+  if (!is.character(party) || !is.character(party_raw)) {
+    stop("`party` and `party_raw` must be character vectors.", call. = FALSE)
+  }
+  if (length(party) != length(party_raw)) {
+    stop("`party` and `party_raw` must have the same length.", call. = FALSE)
+  }
+  raw <- toupper(squish(party_raw))
+  pat <- bloc_minor_patterns()
+  minor <- \(bl) party == "Altres" & grepl(pat[[bl]], raw, perl = TRUE)
+  tibble::tibble(
+    ideology = dplyr::case_when(
+      party %in% c("Junts", "PP", "Cs", "Vox") | minor("Dreta") ~ "Dreta",
+      party %in% c("PSC", "ERC", "Comuns", "CUP") | minor("Esquerra") ~
+        "Esquerra",
+      .default = NA_character_
+    ),
+    national = dplyr::case_when(
+      party %in% c("Junts", "ERC", "CUP", "JxSí") | minor("Sobiranistes") ~
+        "Sobiranistes",
+      party %in% c("PSC", "PP", "Cs", "Vox") | minor("Estatals") ~ "Estatals",
+      party == "Comuns" ~ "Comuns",
+      .default = NA_character_
+    )
+  )
+}

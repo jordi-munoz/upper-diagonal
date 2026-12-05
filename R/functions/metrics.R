@@ -156,3 +156,72 @@ safe_divide <- function(num, den) {
   out[is.na(den) | den == 0] <- NA_real_
   out
 }
+
+#' Vote share of each political bloc
+#'
+#' @param votes Long tibble with `party`, `party_raw`, `votes` and the `by`
+#'   columns.
+#' @param turnout Tibble with `valid_votes` and the `by` columns.
+#' @param by Grouping columns.
+#' @return Tibble: by, axis ("ideology"/"national"), bloc, votes, valid_votes,
+#'   share. Every bloc appears in every group (zero when absent).
+compute_bloc_shares <- function(votes, turnout, by) {
+  check_columns(votes, c(by, "party", "party_raw", "votes"), "votes")
+  check_columns(turnout, c(by, "valid_votes"), "turnout")
+  valid <- turnout |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(by))) |>
+    dplyr::summarise(valid_votes = sum(.data$valid_votes), .groups = "drop")
+  blocs <- tibble::tibble(
+    axis = c(rep("ideology", 2), rep("national", 3)),
+    bloc = c("Dreta", "Esquerra", "Sobiranistes", "Estatals", "Comuns")
+  )
+  tagged <- dplyr::bind_cols(votes, party_blocs(votes$party, votes$party_raw))
+  long <- tagged |>
+    tidyr::pivot_longer(
+      c("ideology", "national"),
+      names_to = "axis", values_to = "bloc"
+    ) |>
+    dplyr::filter(!is.na(.data$bloc)) |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(c(by, "axis", "bloc")))) |>
+    dplyr::summarise(votes = sum(.data$votes), .groups = "drop")
+  valid |>
+    dplyr::select(dplyr::all_of(by)) |>
+    tidyr::crossing(blocs) |>
+    dplyr::left_join(long, by = c(by, "axis", "bloc")) |>
+    dplyr::mutate(votes = dplyr::coalesce(.data$votes, 0L)) |>
+    dplyr::inner_join(valid, by = by) |>
+    dplyr::mutate(share = safe_divide(.data$votes, .data$valid_votes))
+}
+
+#' Pooled turnout of the n barris with the lowest turnout in each election
+#'
+#' Ties are broken by barri code, so exactly n barris are kept.
+#'
+#' @param turnout_barri Tibble with election_id, barri, barri_name, census,
+#'   voters and turnout.
+#' @param n Number of barris to pool.
+#' @return Tibble: election_id, n_barris, census, voters, turnout, barris
+#'   (names separated by "; ", lowest first).
+low_turnout_barris <- function(turnout_barri, n = 5) {
+  check_columns(
+    turnout_barri,
+    c("election_id", "barri", "barri_name", "census", "voters", "turnout"),
+    "turnout_barri"
+  )
+  if (!is.numeric(n) || length(n) != 1 || n < 1) {
+    stop("`n` must be a positive number.", call. = FALSE)
+  }
+  turnout_barri |>
+    dplyr::arrange(.data$election_id, .data$turnout, .data$barri) |>
+    dplyr::group_by(.data$election_id) |>
+    dplyr::slice_head(n = n) |>
+    dplyr::summarise(
+      n_barris = dplyr::n(),
+      census = sum(.data$census),
+      voters = sum(.data$voters),
+      barris = paste(.data$barri_name, collapse = "; "),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(turnout = safe_divide(.data$voters, .data$census)) |>
+    dplyr::relocate("barris", .after = "turnout")
+}

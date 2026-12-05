@@ -77,6 +77,11 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
 - **Canvis de seccions**: el traçat 2006–2008 (1.482 seccions) s'assigna a
   barris per màxima superposició. Els de 2010–2012 (1.061) i 2015–2026 (1.068)
   segueixen els barris actuals.
+- **Blocs**: dreta (Junts, PP, Cs, Vox i menors) i esquerra (PSC, ERC, Comuns,
+  CUP i menors); sobiranistes (Junts, ERC, CUP, JxSí i menors), estatals (PSC,
+  PP, Cs, Vox i menors) i Comuns a part. Regles a `party_blocs()`.
+- **Participació**: es compara amb els cinc barris de menys participació de
+  cada elecció, agregats.
 - **Renda**: l'INE talla la renda de les seccions més riques (40.089 € per
   persona el 2024); 25 de les 102 seccions de la zona hi arriben, de manera
   que la renda de la zona és una cota inferior.
