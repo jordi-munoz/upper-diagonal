@@ -197,8 +197,8 @@ Hi viuen **`r num_ca(sz$pop_area)` persones** (el `r pct(sz$pop_area / sz$pop_bc
 
 - **Una hegemonia del centre-dreta que canvia de mans.** CiU va guanyar de manera aclaparadora fins al 2012 (fins a un `r pct(sh("A20101", "Part alta", "Junts"), 1)` el 2010). El procés va fragmentar aquest espai: Junts pel Sí guanya el 2015, Ciutadans el 2017 i el 2019 (municipals), i Junts el 2021, però amb només un 21 %. Des del 2023 el **PP** és la primera força a les generals i, el 2024, també a les autonòmiques (`r pct(sh("A20241", "Part alta", "PP"), 1)`, davant d'un `r pct(sh("A20241", "Part alta", "Junts"), 1)` de Junts). Del total d'eleccions, l'espai CiU/Junts n'ha guanyat `r n_junts` i el PP `r n_pp`.
 - **Molt diferent de la resta del país.** La zona ha tingut un guanyador diferent del de Catalunya en `r n_diff_winner` de les `r n_el` eleccions. La distància entre totes dues distribucions de vot (índex de dissimilitud) oscil·la entre el `r pct(min(tb$dissimilarity$vs_rest_catalonia), 1)` i el `r pct(max(tb$dissimilarity$vs_rest_catalonia), 1)`. El PP hi està sistemàticament sobrerepresentat i el PSC, ERC i la CUP, infrarepresentats.
-- **Dins la zona també hi ha diferències.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits d'àmbit estatal (PP, Cs). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
-- **Dreta, i cada cop més estatal.** Els partits de dreta (CiU/Junts, PP, Cs, Vox) hi sumen de mitjana el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Dreta", election_id != "A20151")$share), 1)` del vot, i l'esquerra, el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Esquerra", election_id != "A20151")$share), 1)`. Fins al 2012 la zona era més sobiranista que la resta del país. Des del 2017, en canvi, els partits d'àmbit estatal hi treuen més vot que a la resta de Barcelona i que a Catalunya.
+- **Dins la zona també hi ha diferències.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits *constitucionalistes* de dreta (PP, Cs). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
+- **Dreta, i cada cop més *constitucionalista*.** Els partits de dreta (CiU/Junts, PP, Cs, Vox) hi sumen de mitjana el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Dreta", election_id != "A20151")$share), 1)` del vot, i l'esquerra, el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Esquerra", election_id != "A20151")$share), 1)`. Fins al 2012 la zona era més sobiranista que la resta del país. Des del 2017, en canvi, els partits *constitucionalistes* hi treuen més vot que a la resta de Barcelona i que a Catalunya.
 - **S'hi vota més.** La participació hi supera sempre la de la resta de Catalunya, de mitjana en `r pp(mean(turnout_gap$gap), 1)`, i la dels cinc barris de la ciutat on es vota menys, en `r round(100 * min(low_gap$gap_low))` a `r round(100 * max(low_gap$gap_low))` punts.
 - **Una de les zones més riques del país.** La renda neta per persona (`r eur(pv("Part alta", "income_person"))` el `r socio$year`, com a mínim) és `r ratio_txt(socio$year)` vegades la de la resta de Catalunya, i `r n_top5` de les `r nrow(socio$section_area)` seccions són dins el 5 % més ric de Catalunya. Dins la zona, com més renda té una secció, més vot rep el PP.
 
@@ -612,7 +612,7 @@ seq_long <- bind_rows(
     lab = paste0(party, "\n", round(100 * share))
   )
 
-ggplot(seq_long, aes(col, pos)) +
+p_seq <- ggplot(seq_long, aes(col, pos)) +
   geom_tile(aes(fill = party), colour = "white", linewidth = 1.2) +
   geom_text(aes(label = lab, colour = txt), size = 2.6, lineheight = 0.85,
             family = base_family) +
@@ -644,6 +644,20 @@ ggplot(seq_long, aes(col, pos)) +
     plot.margin = margin(8, 12, 8, 50)
   ) +
   guides(fill = guide_legend(nrow = 1))
+p_seq
+```
+
+```{r}
+#| label: export-winners-seq
+#| include: false
+# Editable PDF + data (output/figures/fig-export, not versioned)
+export_figure(
+  p_seq,
+  seq_win |>
+    transmute(election_id, election = label, date, type = type_label,
+              winner, winner_share, second, second_share, margin),
+  "fig-winners-seq", width = 12.5, height = 3.9
+)
 ```
 
 Fins al 2012, CiU guanyava sempre amb el PP com a segona força i, excepte a les generals de 2008, amb més de 10 punts d'avantatge. Del 2015 al 2021 els marges es redueixen molt: el 2017 Cs supera Junts per només 2 punts, i a les dues generals de 2019 Junts guanya per menys d'un punt. Des del 2023, el PP i Junts es reparteixen les dues primeres posicions, amb l'excepció de les generals de 2023, en què el segon va ser el PSC. A les generals de 2026, el PP treu `r pp(seq_win$margin[seq_win$election_id == "G20261"], 1)` a Junts.
@@ -846,12 +860,12 @@ tb$altres_detail |>
 Hi destaquen **Unió** (2015) i el **PDeCAT** (2021 i 2023), dues escissions de l'antiga CiU que a la zona van treure entre 4 i 7,5 punts, molt per sobre de la seva mitjana catalana.
 :::
 
-## Dreta i esquerra, sobiranistes i estatals
+## Dreta i esquerra, sobiranistes i *constitucionalistes*
 
 Si s'agrupen els partits en blocs, les diferències amb la resta del país es veuen més clares. Els agrupem segons dos eixos:
 
 - **Eix esquerra-dreta.** La *dreta* inclou CiU/Junts, el PP, Cs i Vox, més candidatures menors com Unió, el PDeCAT, Aliança Catalana i Valents. L'*esquerra* inclou el PSC, ERC, els Comuns i la CUP.
-- **Eix nacional.** Els *sobiranistes* són CiU/Junts, ERC, la CUP i Junts pel Sí, més el PDeCAT, Front Republicà, Primàries, Aliança i Alhora. Els partits *estatals* són el PSC, el PP, Cs i Vox. Els *Comuns* es presenten a part, perquè no encaixen en cap dels dos blocs.
+- **Eix nacional.** Els *sobiranistes* són CiU/Junts, ERC, la CUP i Junts pel Sí, més el PDeCAT, Front Republicà, Primàries, Aliança i Alhora. Els partits *constitucionalistes* són el PSC, el PP, Cs i Vox. Els *Comuns* es presenten a part, perquè no encaixen en cap dels dos blocs.
 
 Els percentatges són sobre vots vàlids, de manera que els blocs no sumen 100. A les autonòmiques de 2015, Junts pel Sí agrupava CDC i ERC i no es pot assignar a cap bloc de l'eix esquerra-dreta, per això aquesta elecció no apareix al primer gràfic.
 
@@ -913,20 +927,20 @@ blocs |>
 
 La part alta vota sistemàticament a la dreta. De mitjana, la dreta hi treu el `r pct(bloc_mean("Part alta", "Dreta"), 1)` del vot, contra el `r pct(bloc_mean("Resta de Barcelona", "Dreta"), 1)` a la resta de Barcelona i el `r pct(bloc_mean("Catalunya", "Dreta"), 1)` a Catalunya. L'esquerra hi queda al `r pct(bloc_mean("Part alta", "Esquerra"), 1)`. El màxim de la dreta és a les autonòmiques de 2010 (`r pct(bl("A20101", "Part alta", "Dreta"), 1)`). El mínim arriba el 2019, quan Cs s'enfonsa i ERC i el PSC creixen: a les municipals de 2019 la dreta baixa al `r pct(bl("M20191", "Part alta", "Dreta"), 1)` i l'esquerra puja al `r pct(bl("M20191", "Part alta", "Esquerra"), 1)`. Des del 2021 la dreta torna a superar el 60 %. La distància respecte a la resta de Barcelona va de `r round(100 * min(right_gap, na.rm = TRUE))` a `r round(100 * max(right_gap, na.rm = TRUE))` punts.
 
-### Sobiranistes i estatals
+### Sobiranistes i *constitucionalistes*
 
 ```{r}
 #| label: fig-blocs-national
-#| fig-cap: "Vot als partits sobiranistes, als partits d'àmbit estatal i als Comuns: part alta, resta de Barcelona i Catalunya."
+#| fig-cap: "Vot als partits sobiranistes, als partits *constitucionalistes* i als Comuns: part alta, resta de Barcelona i Catalunya."
 #| fig-width: 11
 #| fig-height: 7.5
 blocs |>
   filter(axis == "national") |>
-  mutate(bloc = factor(bloc, levels = c("Sobiranistes", "Estatals", "Comuns"))) |>
+  mutate(bloc = factor(bloc, levels = c("Sobiranistes", "Constitucionalistes", "Comuns"))) |>
   plot_blocs(
-    title = "Abans, més sobiranista que la resta del país; ara, més estatal",
+    title = "Abans, més sobiranista que la resta del país; ara, més constitucionalista",
     subtitle = paste("% de vot vàlid. Sobiranistes: CiU/Junts, ERC, CUP, JxSí i menors;",
-                     "estatals: PSC, PP, Cs, Vox i menors")
+                     "constitucionalistes: PSC, PP, Cs, Vox i menors")
   )
 ```
 
@@ -934,7 +948,7 @@ En l'eix nacional, la part alta ha passat d'un extrem a l'altre en vint anys:
 
 1. **Fins al 2012, més sobiranista que la resta del país.** Amb CiU, el vot a partits catalans hi era molt més alt que a la resta de Barcelona. A les autonòmiques de 2010 va ser del `r pct(bl("A20101", "Part alta", "Sobiranistes"), 1)`, contra el `r pct(bl("A20101", "Resta de Barcelona", "Sobiranistes"), 1)` a la resta de Barcelona. Abans del procés, però, CiU era un partit nacionalista i no independentista, i aquest bloc s'ha de llegir com a vot a partits catalans.
 2. **El 2015, convergència.** A les autonòmiques de 2015 el vot sobiranista va ser pràcticament igual als tres àmbits: entre el `r pct(min(filter(blocs, election_id == "A20151", bloc == "Sobiranistes")$share), 1)` i el `r pct(max(filter(blocs, election_id == "A20151", bloc == "Sobiranistes")$share), 1)`.
-3. **Des del 2017, més estatal.** A totes les autonòmiques i generals des del 2017, els partits d'àmbit estatal hi treuen més vot que a la resta de Barcelona i que a Catalunya. A les autonòmiques de 2024 van arribar al `r pct(bl("A20241", "Part alta", "Estatals"), 1)` (`r pct(bl("A20241", "Catalunya", "Estatals"), 1)` a Catalunya), i a les generals de 2026, al `r pct(bl("G20261", "Part alta", "Estatals"), 1)`. El vot sobiranista a les autonòmiques ja hi és més baix que al conjunt del país: `r pct(bl("A20241", "Part alta", "Sobiranistes"), 1)` contra `r pct(bl("A20241", "Catalunya", "Sobiranistes"), 1)` el 2024.
+3. **Des del 2017, més *constitucionalista*.** A totes les autonòmiques i generals des del 2017, els partits *constitucionalistes* hi treuen més vot que a la resta de Barcelona i que a Catalunya. A les autonòmiques de 2024 van arribar al `r pct(bl("A20241", "Part alta", "Constitucionalistes"), 1)` (`r pct(bl("A20241", "Catalunya", "Constitucionalistes"), 1)` a Catalunya), i a les generals de 2026, al `r pct(bl("G20261", "Part alta", "Constitucionalistes"), 1)`. El vot sobiranista a les autonòmiques ja hi és més baix que al conjunt del país: `r pct(bl("A20241", "Part alta", "Sobiranistes"), 1)` contra `r pct(bl("A20241", "Catalunya", "Sobiranistes"), 1)` el 2024.
 
 Les municipals són l'excepció. Amb Xavier Trias, el 2023 el vot sobiranista hi va arribar al `r pct(bl("M20231", "Part alta", "Sobiranistes"), 1)`, contra el `r pct(bl("M20231", "Resta de Barcelona", "Sobiranistes"), 1)` a la resta de Barcelona. Els Comuns hi són sempre molt febles: entre el `r pct(min(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)` i el `r pct(max(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)`, la meitat o menys que a la resta de la ciutat.
 
@@ -950,7 +964,7 @@ tb$blocs_scope |>
   arrange(date, scope) |>
   select(Elecció = label, Àmbit = scope, bloc, share) |>
   pivot_wider(names_from = bloc, values_from = share) |>
-  select(Elecció, Àmbit, Dreta, Esquerra, Sobiranistes, Estatals, Comuns) |>
+  select(Elecció, Àmbit, Dreta, Esquerra, Sobiranistes, Constitucionalistes, Comuns) |>
   reactable(compact = TRUE, striped = TRUE, defaultPageSize = 15,
             filterable = TRUE)
 ```
@@ -1384,6 +1398,26 @@ map_winners("Parlament")
 map_winners("Congrés")
 ```
 
+```{r}
+#| label: export-map-win-g
+#| include: false
+# Editable PDF + data (output/figures/fig-export, not versioned)
+p_map_g <- map_winners("Congrés")
+export_figure(
+  p_map_g,
+  p_map_g$data |>
+    st_drop_geometry() |>
+    left_join(select(catalog, election_id, election = label),
+              by = "election_id") |>
+    left_join(select(lookup, layout, district, section, barri, barri_name),
+              by = c("layout", "district", "section")) |>
+    transmute(election_id, election, layout, district, section, barri,
+              barri_name, winner = as.character(winner), winner_share) |>
+    arrange(election_id, district, section),
+  "fig-map-win-g", width = 12, height = 6.6
+)
+```
+
 #### Municipals
 
 ```{r}
@@ -1735,10 +1769,10 @@ n_low <- sum(ov$overlap_share < 0.9)
 - *Dreta*: Junts, PP, Cs i Vox, més Unió, PDeCAT, Aliança Catalana, PxC, Valents, SALF i UPyD.
 - *Esquerra*: PSC, ERC, Comuns i CUP, més Front Republicà i Más País.
 - *Sobiranistes*: Junts, ERC, CUP i Junts pel Sí, més SI, Reagrupament, PDeCAT, Front Republicà, Primàries, Aliança i Alhora.
-- *Estatals*: PSC, PP, Cs i Vox, més SALF i UPyD.
+- *Constitucionalistes*: PSC, PP, Cs i Vox, més SALF i UPyD.
 - *Comuns*: es compten a part.
 
-Junts pel Sí no és a cap bloc de l'eix esquerra-dreta, i Unió no és a cap bloc de l'eix nacional. La resta de candidatures (PACMA, llistes locals, etc.) no s'assignen a cap bloc. Abans del 2012, el vot a CiU dins el bloc sobiranista és vot a un partit nacionalista, no independentista. El PSC és un partit català federat amb el PSOE i es compta com a estatal.
+Junts pel Sí no és a cap bloc de l'eix esquerra-dreta, i Unió no és a cap bloc de l'eix nacional. La resta de candidatures (PACMA, llistes locals, etc.) no s'assignen a cap bloc. Abans del 2012, el vot a CiU dins el bloc sobiranista és vot a un partit nacionalista, no independentista. El PSC és un partit català federat amb el PSOE i es compta com a *constitucionalista*.
 
 **Indicadors.** Percentatges sobre vots vàlids; participació = votants / cens. Els «cinc barris amb menys participació» són, per a cada elecció, els cinc dels 73 barris amb la participació més baixa, agregats (votants / cens del conjunt). Alguns, com la Marina del Prat Vermell o Vallbona, tenen menys de 2.000 electors. El guanyador és la família amb més vots (excloent «Altres»). Índex de dissimilitud = ½ Σ |pᵢ − qᵢ|. Volatilitat de Pedersen = ½ Σ |pᵢ,t − pᵢ,t−1|.
 

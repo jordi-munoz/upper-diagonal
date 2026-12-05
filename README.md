@@ -78,7 +78,7 @@ Rscript -e 'testthat::test_dir("tests/testthat")'
   barris per màxima superposició. Els de 2010–2012 (1.061) i 2015–2026 (1.068)
   segueixen els barris actuals.
 - **Blocs**: dreta (Junts, PP, Cs, Vox i menors) i esquerra (PSC, ERC, Comuns,
-  CUP i menors); sobiranistes (Junts, ERC, CUP, JxSí i menors), estatals (PSC,
+  CUP i menors); sobiranistes (Junts, ERC, CUP, JxSí i menors), constitucionalistes (PSC,
   PP, Cs, Vox i menors) i Comuns a part. Regles a `party_blocs()`.
 - **Participació**: es compara amb els cinc barris de menys participació de
   cada elecció, agregats.

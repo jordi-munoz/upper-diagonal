@@ -9,7 +9,7 @@ test_that("party_blocs assigns the main families on both axes", {
   expect_equal(
     b$national,
     c(
-      "Sobiranistes", "Estatals", "Estatals", "Estatals", "Estatals",
+      "Sobiranistes", rep("Constitucionalistes", 4),
       "Sobiranistes", "Comuns", "Sobiranistes", "Sobiranistes"
     )
   )
@@ -29,7 +29,8 @@ test_that("party_blocs classifies the relevant minor candidacies", {
   expect_equal(
     b$national,
     c(
-      NA, "Sobiranistes", "Sobiranistes", NA, NA, "Estatals", "Estatals",
+      NA, "Sobiranistes", "Sobiranistes", NA, NA,
+      "Constitucionalistes", "Constitucionalistes",
       "Sobiranistes", NA, "Sobiranistes", "Sobiranistes", "Sobiranistes",
       "Sobiranistes", NA
     )
@@ -40,7 +41,7 @@ test_that("minor-party patterns only apply to candidacies in Altres", {
   # A main-family candidacy is never reclassified by its raw acronym
   b <- party_blocs("PSC", "SALF")
   expect_equal(b$ideology, "Esquerra")
-  expect_equal(b$national, "Estatals")
+  expect_equal(b$national, "Constitucionalistes")
 })
 
 test_that("party_blocs validates its inputs", {
@@ -73,7 +74,7 @@ test_that("compute_bloc_shares sums blocs over valid votes", {
   expect_equal(get(a, "Dreta"), 0.45)
   expect_equal(get(a, "Esquerra"), 0.40)
   expect_equal(get(a, "Sobiranistes"), 0.05)
-  expect_equal(get(a, "Estatals"), 0.70)
+  expect_equal(get(a, "Constitucionalistes"), 0.70)
   expect_equal(get(a, "Comuns"), 0.10)
   # Every bloc is present in every unit, with zero when absent
   b <- s |> filter(unit == "b")

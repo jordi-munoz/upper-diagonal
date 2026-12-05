@@ -105,8 +105,9 @@ as_party_factor <- function(x) {
 #
 # Two axes. Ideology: right (Junts, PP, Cs, Vox) vs left (PSC, ERC, Comuns,
 # CUP). National: pro-sovereignty (Junts, ERC, CUP, JxSí) vs state-wide parties
-# (PSC, PP, Cs, Vox), with Comuns on their own. JxSí has no ideology bloc
-# because it joined CDC and ERC. Minor candidacies in "Altres" are added when
+# (PSC, PP, Cs, Vox; labelled "Constitucionalistes"), with Comuns on their
+# own. JxSí has no ideology bloc because it joined CDC and ERC. Minor
+# candidacies in "Altres" are added when
 # they are relevant in some election (Unió, PDeCAT, Aliança, Front Republicà).
 
 #' Regex patterns (on upper-case acronyms) for minor candidacies in each bloc
@@ -118,7 +119,7 @@ bloc_minor_patterns <- function() {
       "^SI$|^RI[.]CAT$|PDECAT|FRONT REPUBLIC|PRIM[AÀ]RIES|ALIAN[CÇ]A|",
       "^ALHORA$"
     ),
-    Estatals = "^SALF$|^UPYD$"
+    Constitucionalistes = "^SALF$|^UPYD$"
   )
 }
 
@@ -127,7 +128,7 @@ bloc_minor_patterns <- function() {
 #' @param party Character vector of families (output of harmonize_party()).
 #' @param party_raw Character vector of raw acronyms, same length.
 #' @return Tibble with columns `ideology` ("Dreta", "Esquerra" or NA) and
-#'   `national` ("Sobiranistes", "Estatals", "Comuns" or NA).
+#'   `national` ("Sobiranistes", "Constitucionalistes", "Comuns" or NA).
 party_blocs <- function(party, party_raw) {
   if (!is.character(party) || !is.character(party_raw)) {
     stop("`party` and `party_raw` must be character vectors.", call. = FALSE)
@@ -148,7 +149,8 @@ party_blocs <- function(party, party_raw) {
     national = dplyr::case_when(
       party %in% c("Junts", "ERC", "CUP", "JxSí") | minor("Sobiranistes") ~
         "Sobiranistes",
-      party %in% c("PSC", "PP", "Cs", "Vox") | minor("Estatals") ~ "Estatals",
+      party %in% c("PSC", "PP", "Cs", "Vox") | minor("Constitucionalistes") ~
+        "Constitucionalistes",
       party == "Comuns" ~ "Comuns",
       .default = NA_character_
     )

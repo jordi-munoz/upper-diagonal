@@ -173,7 +173,9 @@ compute_bloc_shares <- function(votes, turnout, by) {
     dplyr::summarise(valid_votes = sum(.data$valid_votes), .groups = "drop")
   blocs <- tibble::tibble(
     axis = c(rep("ideology", 2), rep("national", 3)),
-    bloc = c("Dreta", "Esquerra", "Sobiranistes", "Estatals", "Comuns")
+    bloc = c(
+      "Dreta", "Esquerra", "Sobiranistes", "Constitucionalistes", "Comuns"
+    )
   )
   tagged <- dplyr::bind_cols(votes, party_blocs(votes$party, votes$party_raw))
   long <- tagged |>
