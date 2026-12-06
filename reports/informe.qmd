@@ -1,6 +1,6 @@
 ---
 title: "Breu història electoral de l'Upper Diagonal"
-subtitle: "Les eleccions a Pedralbes, Sarrià, les Tres Torres, Sant Gervasi i el Putxet 2006–2026"
+subtitle: "Vint anys d'eleccions a la part alta de Barcelona"
 date: today
 author: Jordi Muñoz
 date-format: "D MMMM YYYY"
@@ -170,51 +170,32 @@ r_area <- function(p, v = "income_person") {
 }
 ```
 
-::: {.kpi-row}
-::: {.kpi}
-<div class="kpi-value">`r format(census_area, big.mark = ".", decimal.mark = ",")`</div>
-<div class="kpi-label">electors a la zona (Parlament 2024)</div>
-:::
-::: {.kpi}
-<div class="kpi-value">`r n_diff_winner` de `r n_el`</div>
-<div class="kpi-label">eleccions amb un guanyador diferent del de Catalunya</div>
-:::
-::: {.kpi}
-<div class="kpi-value">`r pct(sh("G20261", "Part alta", "PP"), 1)`</div>
-<div class="kpi-label">vot al PP a les generals de 2026 (`r pct(sh("G20261", "Resta de Catalunya", "PP"), 1)` a la resta de Catalunya)</div>
-:::
-::: {.kpi}
-<div class="kpi-value">`r pp(mean(turnout_gap$gap), 1)`</div>
-<div class="kpi-label">participació mitjana per sobre de la resta de Catalunya</div>
-:::
-:::
-
 ## Resum
 
-La **part alta de Barcelona** és un dels territoris electoralment més singulars de Catalunya. Aquest informe en segueix el comportament en `r n_el` eleccions (7 al Parlament, 8 al Congrés i 5 municipals) entre 2006 i 2026, a escala de zona, de barri i de secció censal. Aquí la definim com els cinc barris urbans del districte de Sarrià-Sant Gervasi (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró) més Pedralbes, a les Corts. En deixem fora Vallvidrera, el Tibidabo i les Planes, un barri majoritàriament forestal de Collserola amb un perfil social i electoral diferent.
+La **part alta de Barcelona** és un dels territoris electoralment més singulars de Catalunya. Aquest informe en segueix el comportament en `r n_el` eleccions (7 al Parlament, 8 al Congrés i 5 municipals) entre 2006 i 2026, a escala de zona, de barri i de secció censal. Aquí la definim com els cinc barris urbans del districte de Sarrià-Sant Gervasi (Sarrià, les Tres Torres, Sant Gervasi - la Bonanova, Sant Gervasi - Galvany i el Putxet i el Farró) més Pedralbes, a les Corts. En deixem fora Vallvidrera, el Tibidabo i les Planes, barris de Collserola amb un perfil social i electoral diferent.
 
 Hi viuen **`r num_ca(sz$pop_area)` persones** (el `r pct(sz$pop_area / sz$pop_bcn)` de la població de Barcelona) en **`r num_ca(sz$km2_area, 0.1)` km²**, amb una densitat de **`r num_ca(sz$density_area)` habitants per km²**, per sota de la mitjana de la ciutat (`r num_ca(sz$density_bcn)`). Si fos un municipi independent, seria la **`r ord_ca(sz$rank_catalonia, fem = TRUE)` ciutat de Catalunya**, per davant de `r sz$next_catalonia[1]` i `r sz$next_catalonia[2]`, i la **`r ord_ca(sz$rank_spain, fem = TRUE)` d'Espanya**.
 
-- **Una hegemonia del centre-dreta que canvia de mans.** CiU va guanyar de manera aclaparadora fins al 2012 (fins a un `r pct(sh("A20101", "Part alta", "Junts"), 1)` el 2010). El procés va fragmentar aquest espai: Junts pel Sí guanya el 2015, Ciutadans el 2017 i el 2019 (municipals), i Junts el 2021, però amb només un 21 %. Des del 2023 el **PP** és la primera força a les generals i, el 2024, també a les autonòmiques (`r pct(sh("A20241", "Part alta", "PP"), 1)`, davant d'un `r pct(sh("A20241", "Part alta", "Junts"), 1)` de Junts). Del total d'eleccions, l'espai CiU/Junts n'ha guanyat `r n_junts` i el PP `r n_pp`.
+- **L'hegemonia del centre-dreta que ha anat canviant de mans.** CiU va guanyar de manera aclaparadora fins al 2012 (fins a un `r pct(sh("A20101", "Part alta", "Junts"), 1)` el 2010). El procés va fragmentar aquest espai: Junts pel Sí guanya el 2015, Ciutadans el 2017 i el 2019 (municipals), i Junts el 2021, però amb només un 21 %. Des del 2023 el **PP** és la primera força a les generals i, el 2024, també a les autonòmiques (`r pct(sh("A20241", "Part alta", "PP"), 1)`, davant d'un `r pct(sh("A20241", "Part alta", "Junts"), 1)` de Junts). Del total d'eleccions, l'espai CiU/Junts n'ha guanyat `r n_junts` i el PP `r n_pp`.
 - **Molt diferent de la resta del país.** La zona ha tingut un guanyador diferent del de Catalunya en `r n_diff_winner` de les `r n_el` eleccions. La distància entre totes dues distribucions de vot (índex de dissimilitud) oscil·la entre el `r pct(min(tb$dissimilarity$vs_rest_catalonia), 1)` i el `r pct(max(tb$dissimilarity$vs_rest_catalonia), 1)`. El PP hi està sistemàticament sobrerepresentat i el PSC, ERC i la CUP, infrarepresentats.
-- **Dins la zona també hi ha diferències.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits *constitucionalistes* de dreta (PP, Cs). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
-- **Dreta, i cada cop més *constitucionalista*.** Els partits de dreta (CiU/Junts, PP, Cs, Vox) hi sumen de mitjana el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Dreta", election_id != "A20151")$share), 1)` del vot, i l'esquerra, el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Esquerra", election_id != "A20151")$share), 1)`. Fins al 2012 la zona era més sobiranista que la resta del país. Des del 2017, en canvi, els partits *constitucionalistes* hi treuen més vot que a la resta de Barcelona i que a Catalunya.
-- **S'hi vota més.** La participació hi supera sempre la de la resta de Catalunya, de mitjana en `r pp(mean(turnout_gap$gap), 1)`, i la dels cinc barris de la ciutat on es vota menys, en `r round(100 * min(low_gap$gap_low))` a `r round(100 * max(low_gap$gap_low))` punts.
+- **És un territori heterogeni.** Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són el nucli més conservador i, des del 2016, on més pesen els partits de dreta espanyolista (PP, Cs, Vox). Sarrià i el Putxet es mantenen més fidels a Junts, i el Putxet és el barri on l'esquerra treu més vot: ERC hi va guanyar les dues generals de 2019 i el PSC, les de 2023.
+- **Dreta, i cada cop més espanyolista.** Els partits de dreta (CiU/Junts, PP, Cs, Vox) hi sumen de mitjana el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Dreta", election_id != "A20151")$share), 1)` del vot, i l'esquerra, el `r pct(mean(filter(tb$blocs_scope, scope == "Part alta", bloc == "Esquerra", election_id != "A20151")$share), 1)`. Fins al 2012 la zona era més sobiranista que la resta del país. Des del 2017, en canvi, els partits espanyolistes i *constitucionalistes* hi treuen més vot que a la resta de Barcelona i que a Catalunya.
+- **Un territori molt participatiu.** La participació hi supera sempre la de la resta de Catalunya, de mitjana en `r pp(mean(turnout_gap$gap), 1)`, i la dels cinc barris de la ciutat on es vota menys, en `r round(100 * min(low_gap$gap_low))` a `r round(100 * max(low_gap$gap_low))` punts.
 - **Una de les zones més riques del país.** La renda neta per persona (`r eur(pv("Part alta", "income_person"))` el `r socio$year`, com a mínim) és `r ratio_txt(socio$year)` vegades la de la resta de Catalunya, i `r n_top5` de les `r nrow(socio$section_area)` seccions són dins el 5 % més ric de Catalunya. Dins la zona, com més renda té una secció, més vot rep el PP.
 
 ::: {.callout-note collapse="true"}
 ## Com llegir aquest informe
 
-Els percentatges es calculen sobre **vots vàlids** (candidatures + blanc). Les candidatures s'agrupen en **famílies polítiques** estables: per exemple, *Junts* inclou CiU, DL, CDC, JxCat, Junts+ i Trias per Barcelona, i *Comuns* inclou ICV-EUiA, Catalunya Sí que es Pot, En Comú Podem, Sumar i Barcelona en Comú. Junts pel Sí (2015) es manté a part perquè agrupava CDC i ERC. Els detalls són a la secció [Metodologia](#metodologia).
+Els percentatges es calculen sobre **vots vàlids** (candidatures + blanc). Quan cal, les candidatures s'agrupen en **famílies polítiques** estables: per exemple, *Junts* inclou CiU, DL, CDC, JxCat, Junts+ i Trias per Barcelona, i *Comuns* inclou ICV-EUiA, Catalunya Sí que es Pot, En Comú Podem, Sumar i Barcelona en Comú. Junts pel Sí (2015) es manté a part perquè agrupava CDC i ERC. Els detalls són a la secció [Metodologia](#metodologia).
 
-**Comparacions:** *Resta de Catalunya* és Catalunya sense la zona d'estudi; *Resta de Barcelona*, la ciutat sense la zona d'estudi.
+**Comparacions:** *Resta de Catalunya* és Catalunya sense la zona d'estudi; *Resta de Barcelona*, la ciutat sense la part alta.
 :::
 
 ## La zona d'estudi
 
 ```{r}
 #| label: fig-context
-#| fig-cap: "Zona d'estudi: Pedralbes i els cinc barris urbans de Sarrià-Sant Gervasi."
+#| fig-cap: "Zona d'estudi: la part alta de Barcelona."
 #| fig-width: 9
 #| fig-height: 6.4
 barris_geo <- geo$barris |>
@@ -241,7 +222,7 @@ ggplot() +
   scale_fill_manual(values = c(`TRUE` = "#E7C3D0", `FALSE` = "#ECEEF0"),
                     guide = "none") +
   labs(
-    title = "La part alta dins de Barcelona",
+    title = "La part alta de Barcelona",
     subtitle = paste("Barris de la zona d'estudi destacats; línies grises = districtes.",
                      "Vallvidrera, el Tibidabo i les Planes en queda fora."),
     caption = "Font: Ajuntament de Barcelona, Open Data BCN."
@@ -287,13 +268,13 @@ reactable(
 )
 ```
 
-## Qui hi viu? Perfil sociològic
+## Breu perfil sociològic de la part alta de Barcelona
 
 Les dades de l'Atles de Distribució de Renda de les Llars de l'INE (`r socio$year`) permeten descriure els `r format(round(pv("Part alta", "population"), -3), big.mark = ".")` habitants de la zona secció a secció i comparar-los amb la resta de Barcelona i de Catalunya.
 
 - **Renda.** La renda neta per persona és de **`r eur(pv("Part alta", "income_person"))`**, davant de `r eur(pv("Resta de Barcelona", "income_person"))` a la resta de la ciutat i `r eur(pv("Resta de Catalunya", "income_person"))` a la resta de Catalunya. És una xifra mínima: l'INE talla la renda de les seccions més riques a `r eur(income_cap)`, i `r n_capped` de les `r nrow(socio$section_area)` seccions de la zona hi arriben (de les `r n_capped_cat` seccions de tot Catalunya al límit, `r n_capped` són aquí). `r n_top5` seccions de la zona són dins el 5 % de població amb més renda de Catalunya. La distància no s'ha reduït: la renda per persona era `r ratio_txt(2015)` vegades la de la resta de Catalunya el 2015, i `r ratio_txt(socio$year)` vegades el `r socio$year`.
 - **Origen.** Un `r pct(pv("Part alta", "pct_foreign"), 1)` dels residents té nacionalitat estrangera, menys que a la resta de Barcelona (`r pct(pv("Resta de Barcelona", "pct_foreign"), 1)`) i gairebé igual que a la resta de Catalunya (`r pct(pv("Resta de Catalunya", "pct_foreign"), 1)`). Tots els barris de la zona són a la meitat de Barcelona amb menys població estrangera, però dins la zona les seccions van del `r pct(min(socio$section_area$pct_foreign, na.rm = TRUE), 1)` al `r pct(max(socio$section_area$pct_foreign, na.rm = TRUE), 1)`. Pel lloc de naixement, un `r pct(non_eu("Part alta"), 1)` ha nascut fora d'Europa, davant del `r pct(non_eu("Resta de Barcelona"), 1)` a la resta de la ciutat. Són sobretot persones nascudes a Amèrica, amb un perfil més femení i més familiar que a la resta de Barcelona (vegeu [D'on venen?](#don-venen)).
-- **Edat i llars.** L'edat mitjana (`r format(round(pv("Part alta", "age_mean"), 1), decimal.mark = ",")` anys) és similar a la de Barcelona, però hi ha més menors (`r pct(pv("Part alta", "pct_under18"), 1)` davant del `r pct(pv("Resta de Barcelona", "pct_under18"), 1)` a la resta de la ciutat), llars més grans (`r format(round(pv("Part alta", "household_size"), 2), decimal.mark = ",")` persones) i menys llars unipersonals. És un perfil de famílies amb fills, més proper al de la resta de Catalunya que al de la ciutat.
+- **Edat i llars.** L'edat mitjana (`r format(round(pv("Part alta", "age_mean"), 1), decimal.mark = ",")` anys) és similar a la de Barcelona, però hi ha més menors (`r pct(pv("Part alta", "pct_under18"), 1)` davant del `r pct(pv("Resta de Barcelona", "pct_under18"), 1)` a la resta de la ciutat), les llars son més grans (`r format(round(pv("Part alta", "household_size"), 2), decimal.mark = ",")` persones) i hi ha menys llars unipersonals. És un perfil de famílies amb fills, més proper al de la resta de Catalunya que al de la ciutat.
 
 ```{r}
 #| label: fig-profile
@@ -364,7 +345,7 @@ ggplot(prof_long, aes(value, unit)) +
         panel.spacing.x = unit(1.2, "lines"))
 ```
 
-**Diferències internes.** Els cinc barris de la zona amb més renda són també els cinc barris més rics de Barcelona: les Tres Torres (`r eur(barri_rank$income_person[barri_rank$barri == 24])`), Pedralbes, Sant Gervasi - Galvany, Sant Gervasi - la Bonanova i Sarrià. **El Putxet i el Farró** queda clarament per sota (`r eur(barri_rank$income_person[barri_rank$barri == 27])`, el `r barri_rank$rank_income[barri_rank$barri == 27]`è de la ciutat), amb llars més petites, més llars unipersonals i menys menors. Les Tres Torres és el barri amb menys població estrangera (`r pct(barri_rank$pct_foreign[barri_rank$barri == 24], 1)`), i Pedralbes, el que en té més (`r pct(barri_rank$pct_foreign[barri_rank$barri == 21], 1)`). Dins de cada barri també hi ha seccions molt diferents: a Sant Gervasi - Galvany, per exemple, la renda per persona va de `r eur(min(socio$section_area$income_person[socio$section_area$barri == 26], na.rm = TRUE))` a més de `r eur(income_cap)`, segons la secció.
+**Diferències internes.** Els cinc barris de la part alta amb més renda són també els cinc barris més rics de Barcelona: les Tres Torres (`r eur(barri_rank$income_person[barri_rank$barri == 24])`), Pedralbes, Sant Gervasi - Galvany, Sant Gervasi - la Bonanova i Sarrià. **El Putxet i el Farró** queda clarament per sota (`r eur(barri_rank$income_person[barri_rank$barri == 27])`, el `r barri_rank$rank_income[barri_rank$barri == 27]`è de la ciutat), té més llars més petites, més llars unipersonals i menys menors d'edat. Les Tres Torres és el barri amb menys població estrangera (`r pct(barri_rank$pct_foreign[barri_rank$barri == 24], 1)`), i Pedralbes, el que en té més (`r pct(barri_rank$pct_foreign[barri_rank$barri == 21], 1)`). Dins de cada barri també hi ha seccions molt diferents: a Sant Gervasi - Galvany, per exemple, la renda per persona va de `r eur(min(socio$section_area$income_person[socio$section_area$barri == 26], na.rm = TRUE))` a més de `r eur(income_cap)`, segons la secció.
 
 ```{r}
 #| label: fig-socio-maps
@@ -422,9 +403,9 @@ socio_map("income_cl", seq_ramp("#F1EBDD", "#6B4A12"),
   )
 ```
 
-### D'on venen? {#don-venen}
+### Origen de la població {#don-venen}
 
-El padró municipal (Ajuntament de Barcelona, 1 de gener de `r socio$padro_year`) classifica els residents de cada barri per continent de naixement, sexe i edat. Té una limitació important: **no separa Espanya de la resta d'Europa**. La categoria «Europa» inclou, doncs, tant els nascuts a Catalunya i a la resta de l'Estat com els immigrants europeus, que probablement tenen un pes rellevant a la zona però no es poden quantificar amb aquestes dades.
+El padró municipal (Ajuntament de Barcelona, 1 de gener de `r socio$padro_year`) classifica els residents de cada barri per continent de naixement, sexe i edat. Té una limitació important: la categoria «Europa» inclou tant els nascuts a Catalunya i a la resta de l'Estat com els immigrants europeus, que probablement tenen un pes rellevant a la zona però no es poden quantificar amb aquestes dades.
 
 ```{r}
 #| label: origin-setup
@@ -448,8 +429,8 @@ am_top <- am_women_rank |> filter(rank <= 4) |> arrange(rank)
 - **Menys immigració extraeuropea.** Un `r pct(non_eu("Part alta"), 1)` dels residents ha nascut fora d'Europa, davant del `r pct(non_eu("Resta de Barcelona"), 1)` a la resta de la ciutat. Tots sis barris són entre els `r max(rank_non_eu$rank_low[rank_non_eu$in_area])` barris de Barcelona amb menys població nascuda fora d'Europa.
 - **Amèrica, sobretot.** Els nascuts a Amèrica són el `r pct(os("Part alta", "Amèrica"), 1)` de la població (`r pct(os("Resta de Barcelona", "Amèrica"), 1)` a la resta de la ciutat) i gairebé tres de cada quatre dels nascuts fora d'Europa. Els nascuts a Àsia (`r pct(os("Part alta", "Àsia"), 1)`) i a l'Àfrica (`r pct(os("Part alta", "Àfrica"), 1)`) hi pesen la meitat que a la resta de Barcelona.
 - **Una immigració americana feminitzada...** El `r pct(os("Part alta", "Amèrica", "pct_women"), 1)` dels nascuts a Amèrica són dones (`r pct(os("Resta de Barcelona", "Amèrica", "pct_women"), 1)` a la resta de la ciutat). `r and_ca(am_top$barri_name)` són el `r and_ca(ord_ca(am_top$rank), "el ")` barri de Barcelona on aquest grup és més femení (entre els barris amb almenys 200 nascuts a Amèrica).
-- **...i també familiar.** Al mateix temps, entre els nascuts a Amèrica hi ha més menors de 20 anys (`r pct(os("Part alta", "Amèrica", "pct_under20"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_under20"), 1)`) i més gent gran (`r pct(os("Part alta", "Amèrica", "pct_65plus"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_65plus"), 1)`). Aquest patró és compatible amb dos perfils que conviuen: dones en edat de treballar, sovint ocupades en el servei domèstic i les cures de les llars de la zona, i famílies llatinoamericanes amb fills i avis. Les dades per continent no permeten separar-los.
-- **Àsia, un perfil molt diferent del de la resta de la ciutat.** A la resta de Barcelona, la immigració asiàtica és majoritàriament masculina i en edat de treballar (`r pct(os("Resta de Barcelona", "Àsia", "pct_women"), 1)` de dones, `r pct(os("Resta de Barcelona", "Àsia", "pct_under20"), 1)` de menors de 20 anys). A la part alta és majoritàriament femenina (`r pct(os("Part alta", "Àsia", "pct_women"), 1)`) i amb molts més joves (`r pct(os("Part alta", "Àsia", "pct_under20"), 1)` de menors de 20 anys).
+- **...i també familiar.** Al mateix temps, entre els nascuts a Amèrica hi ha més menors de 20 anys (`r pct(os("Part alta", "Amèrica", "pct_under20"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_under20"), 1)`) i més gent gran (`r pct(os("Part alta", "Amèrica", "pct_65plus"), 1)` davant del `r pct(os("Resta de Barcelona", "Amèrica", "pct_65plus"), 1)`). Aquest patró és compatible amb dos perfils que conviuen: dones en edat de treballar, sovint ocupades en el servei domèstic i les cures de les llars de la zona, i famílies llatinoamericanes (i nordamericanes) amb fills. Les dades per continent no permeten separar-los.
+- **Àsia, un perfil molt diferent del de la resta de la ciutat.** A la resta de Barcelona, la immigració asiàtica és majoritàriament masculina i en edat de treballar (`r pct(os("Resta de Barcelona", "Àsia", "pct_women"), 1)` de dones, `r pct(os("Resta de Barcelona", "Àsia", "pct_under20"), 1)` de menors de 20 anys). A la part alta, és majoritàriament femenina (`r pct(os("Part alta", "Àsia", "pct_women"), 1)`) i amb molts més joves (`r pct(os("Part alta", "Àsia", "pct_under20"), 1)` de menors de 20 anys).
 
 ```{r}
 #| label: fig-origin
@@ -536,7 +517,7 @@ ggplot(pyr, aes(x, age, fill = sex)) +
 
 ### Renda i vot
 
-A les generals de 2026, el vot de cada secció censal de Catalunya segueix un gradient de renda clar. El PSC i Vox perden pes a mesura que la renda creix. Junts en guanya de manera gradual, i el PP es manté estable fins que s'enfila a les seccions més riques. La part alta n'ocupa l'extrem. Dins la zona, el gradient és encara més fort: la correlació entre renda i vot al PP és de `r r_area("PP")`, i amb el PSC i ERC, de `r r_area("PSC")` i `r r_area("ERC")`. En canvi, el vot a Junts gairebé no varia amb la renda (`r r_area("Junts")`). Això encaixa amb el que s'ha vist abans: el Putxet, el barri amb menys renda, és el menys conservador, i Sarrià, el més fidel a Junts.
+A les generals de 2026, el vot de cada secció censal de Catalunya segueix un gradient de renda clar. El PSC i Vox perden pes a mesura que la renda creix. Junts en guanya de manera gradual, i el PP es manté estable fins que s'enfila a les seccions més riques. La part alta n'ocupa l'extrem. Dins la part alta, el gradient és encara més fort: la correlació entre renda i vot al PP és de `r r_area("PP")`, i amb el PSC i ERC, de `r r_area("PSC")` i `r r_area("ERC")`. En canvi, el vot a Junts dins de la part alta de Barcelona gairebé no varia amb la renda (`r r_area("Junts")`). Això encaixa amb el que s'ha vist abans: el Putxet, el barri amb menys renda, és el menys conservador, i Sarrià, el més fidel a Junts.
 
 ```{r}
 #| label: fig-income-vote
@@ -739,13 +720,13 @@ win_grid |>
 
 :::
 
-Tres fases es veuen clarament:
+Podem distingir clarament tres fases ben diferenciades:
 
-1. **2006–2012: l'hegemonia de CiU.** CiU guanya totes les eleccions autonòmiques i municipals a tots els barris, sovint per sobre del 45 %. A les generals de 2008, quan el PSC arrasava a Catalunya, la zona ja va votar CiU i Pedralbes, el PP.
-2. **2015–2021: la fragmentació del procés.** El centre-dreta catalanista es divideix (JxSí, Unió, DL/CDC, JxCat, PDeCAT) i apareix un vot unionista que es concentra en Ciutadans, que guanya les autonòmiques de 2017 i les municipals de 2019 (amb Manuel Valls) a Pedralbes, les Tres Torres i Sant Gervasi. El PP ja guanya per poc les generals de 2016, i a les d'abril de 2019 Junts supera ERC a la zona per només `r g19 <- filter(tb$shares_scope, election_id == "G20191", scope == "Part alta"); g19$votes[g19$party == "Junts"] - g19$votes[g19$party == "ERC"]` vots.
-3. **2023–2026: el PP, primera força.** El PP passa al davant a les generals de 2023 i de 2026 i a les autonòmiques de 2024. A les autonòmiques de 2024, Junts encara guanya a Sarrià i al Putxet. A les municipals de 2023, la candidatura de Xavier Trias recupera l'hegemonia de l'antiga CiU (`r pct(sh("M20231", "Part alta", "Junts"), 1)`).
+1. **2006–2012: l'hegemonia de CiU.** CiU guanya totes les eleccions autonòmiques i municipals a tots els barris, sovint per sobre del 45 %. A les generals de 2008, quan el PSC guanyava amb molta comoditat a Catalunya, la part alta va votar CiU i Pedralbes, el PP.
+2. **2015–2021: la fragmentació del procés.** El centre-dreta catalanista es divideix (JxSí, Unió, DL/CDC, JxCat, PDeCAT) i apareix un vot espanyolista que es concentra en Ciutadans, que guanya les autonòmiques de 2017 i les municipals de 2019 (amb Manuel Valls) a Pedralbes, les Tres Torres i Sant Gervasi. El PP ja guanya per poc les generals de 2016, i a les d'abril de 2019 Junts supera ERC a la zona per només `r g19 <- filter(tb$shares_scope, election_id == "G20191", scope == "Part alta"); g19$votes[g19$party == "Junts"] - g19$votes[g19$party == "ERC"]` vots.
+3. **2023–2026: el PP, primera força.** Desaparegut Ciutadans, el PP passa al davant a les generals de 2023 i de 2026 i a les autonòmiques de 2024. A les autonòmiques de 2024, Junts encara guanya a Sarrià i al Putxet. A les municipals de 2023, la candidatura de Xavier Trias recupera l'hegemonia de l'antiga CiU (`r pct(sh("M20231", "Part alta", "Junts"), 1)`).
 
-## Evolució del vot a la zona
+## Evolució del vot a la part alta
 
 ```{r}
 #| label: fig-lines
@@ -860,14 +841,14 @@ tb$altres_detail |>
 Hi destaquen **Unió** (2015) i el **PDeCAT** (2021 i 2023), dues escissions de l'antiga CiU que a la zona van treure entre 4 i 7,5 punts, molt per sobre de la seva mitjana catalana.
 :::
 
-## Dreta i esquerra, sobiranistes i *constitucionalistes*
+## Dreta i esquerra, sobiranistes i espanyolistes/*constitucionalistes*
 
 Si s'agrupen els partits en blocs, les diferències amb la resta del país es veuen més clares. Els agrupem segons dos eixos:
 
 - **Eix esquerra-dreta.** La *dreta* inclou CiU/Junts, el PP, Cs i Vox, més candidatures menors com Unió, el PDeCAT, Aliança Catalana i Valents. L'*esquerra* inclou el PSC, ERC, els Comuns i la CUP.
-- **Eix nacional.** Els *sobiranistes* són CiU/Junts, ERC, la CUP i Junts pel Sí, més el PDeCAT, Front Republicà, Primàries, Aliança i Alhora. Els partits *constitucionalistes* són el PSC, el PP, Cs i Vox. Els *Comuns* es presenten a part, perquè no encaixen en cap dels dos blocs.
+- **Eix nacional.** Els *sobiranistes* són CiU/Junts, ERC, la CUP i Junts pel Sí, més el PDeCAT, Front Republicà, Primàries, Aliança i Alhora. Els partits espanyolistes, o *constitucionalistes* són el PSC, el PP, Cs i Vox. Els *Comuns* es presenten a part.
 
-Els percentatges són sobre vots vàlids, de manera que els blocs no sumen 100. A les autonòmiques de 2015, Junts pel Sí agrupava CDC i ERC i no es pot assignar a cap bloc de l'eix esquerra-dreta, per això aquesta elecció no apareix al primer gràfic.
+A les autonòmiques de 2015, Junts pel Sí agrupava CDC i ERC i no es pot assignar a cap bloc de l'eix esquerra-dreta, per això aquesta elecció no apareix al primer gràfic.
 
 ```{r}
 #| label: blocs-setup
@@ -948,9 +929,9 @@ En l'eix nacional, la part alta ha passat d'un extrem a l'altre en vint anys:
 
 1. **Fins al 2012, més sobiranista que la resta del país.** Amb CiU, el vot a partits catalans hi era molt més alt que a la resta de Barcelona. A les autonòmiques de 2010 va ser del `r pct(bl("A20101", "Part alta", "Sobiranistes"), 1)`, contra el `r pct(bl("A20101", "Resta de Barcelona", "Sobiranistes"), 1)` a la resta de Barcelona. Abans del procés, però, CiU era un partit nacionalista i no independentista, i aquest bloc s'ha de llegir com a vot a partits catalans.
 2. **El 2015, convergència.** A les autonòmiques de 2015 el vot sobiranista va ser pràcticament igual als tres àmbits: entre el `r pct(min(filter(blocs, election_id == "A20151", bloc == "Sobiranistes")$share), 1)` i el `r pct(max(filter(blocs, election_id == "A20151", bloc == "Sobiranistes")$share), 1)`.
-3. **Des del 2017, més *constitucionalista*.** A totes les autonòmiques i generals des del 2017, els partits *constitucionalistes* hi treuen més vot que a la resta de Barcelona i que a Catalunya. A les autonòmiques de 2024 van arribar al `r pct(bl("A20241", "Part alta", "Constitucionalistes"), 1)` (`r pct(bl("A20241", "Catalunya", "Constitucionalistes"), 1)` a Catalunya), i a les generals de 2026, al `r pct(bl("G20261", "Part alta", "Constitucionalistes"), 1)`. El vot sobiranista a les autonòmiques ja hi és més baix que al conjunt del país: `r pct(bl("A20241", "Part alta", "Sobiranistes"), 1)` contra `r pct(bl("A20241", "Catalunya", "Sobiranistes"), 1)` el 2024.
+3. **Des del 2017, més *constitucionalista*.** A totes les autonòmiques i generals des del 2017, els partits espanyolistes hi treuen més vot que a la resta de Barcelona i que a Catalunya. A les autonòmiques de 2024 van arribar al `r pct(bl("A20241", "Part alta", "Constitucionalistes"), 1)` (`r pct(bl("A20241", "Catalunya", "Constitucionalistes"), 1)` a Catalunya), i a les generals de 2026, al `r pct(bl("G20261", "Part alta", "Constitucionalistes"), 1)`. El vot sobiranista a les autonòmiques ja hi és més baix que al conjunt del país: `r pct(bl("A20241", "Part alta", "Sobiranistes"), 1)` contra `r pct(bl("A20241", "Catalunya", "Sobiranistes"), 1)` el 2024.
 
-Les municipals són l'excepció. Amb Xavier Trias, el 2023 el vot sobiranista hi va arribar al `r pct(bl("M20231", "Part alta", "Sobiranistes"), 1)`, contra el `r pct(bl("M20231", "Resta de Barcelona", "Sobiranistes"), 1)` a la resta de Barcelona. Els Comuns hi són sempre molt febles: entre el `r pct(min(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)` i el `r pct(max(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)`, la meitat o menys que a la resta de la ciutat.
+Les municipals de 2023 són l'excepció. Amb Xavier Trias, el 2023 el vot *sobiranista* hi va arribar al `r pct(bl("M20231", "Part alta", "Sobiranistes"), 1)`, contra el `r pct(bl("M20231", "Resta de Barcelona", "Sobiranistes"), 1)` a la resta de Barcelona. Els Comuns hi són sempre molt febles: entre el `r pct(min(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)` i el `r pct(max(filter(blocs, scope == "Part alta", bloc == "Comuns")$share), 1)`, la meitat o menys que a la resta de la ciutat.
 
 ::: {.callout-note collapse="true"}
 ## Taula: vot per blocs
@@ -969,14 +950,14 @@ tb$blocs_scope |>
             filterable = TRUE)
 ```
 
-A les autonòmiques de 2015, Junts pel Sí (que no és a cap bloc de l'eix esquerra-dreta) va treure el `r pct(sh("A20151", "Part alta", "JxSí"), 1)` a la part alta.
+A les autonòmiques de 2015, Junts pel Sí (que no hem col·locat a cap bloc de l'eix esquerra-dreta) va treure el `r pct(sh("A20151", "Part alta", "JxSí"), 1)` a la part alta.
 :::
 
 ## Com de diferent és de la resta de Catalunya?
 
-### Sobrerepresentació i infrarepresentació
+### Quins partits hi estan sobrerepresentats i infrarepresentats?
 
-Per a cada partit, la diferència entre el seu percentatge a la zona i el que obté a la resta de Catalunya. Per sobre de zero, el partit treu més vot a la part alta que a la resta del país.
+Presentem, per a cada partit, la diferència entre el seu percentatge a la zona i el que obté a la resta de Catalunya. Per sobre de zero, el partit treu més vot a la part alta que a la resta del país.
 
 ```{r}
 #| label: fig-gap
@@ -1013,15 +994,15 @@ ggplot(gap, aes(date, gap, colour = party)) +
   theme_ud(grid = "y")
 ```
 
-El patró és molt estable. El **PP** hi obté sempre més vot que a la resta de Catalunya (entre 2 i 21 punts més), i l'avantatge s'ha eixamplat des del 2023, quan supera els 15 punts. **CiU/Junts** hi estava molt sobrerepresentada fins al 2016 (entre +10 i +22). Des del 2017 la diferència és molt més petita (+1 a +8), amb l'excepció de les municipals de 2023 amb Trias. El **PSC** hi treu sistemàticament menys vot: fins a −25 punts el 2008 i entre −5 i −14 a les darreres eleccions. **ERC** i els **Comuns** hi tenen sempre menys suport, i **Cs** hi va estar sobrerepresentat durant el seu auge.
+El patró és molt estable. El **PP** hi obté sempre més percentatge de vot que a la resta de Catalunya (entre 2 i 21 punts més), i l'avantatge s'ha eixamplat des del 2023, quan supera els 15 punts. **CiU/Junts** hi estava molt sobrerepresentada fins al 2016 (entre +10 i +22). Des del 2017 la diferència és molt més petita (+1 a +8), amb l'excepció de les municipals de 2023 amb Trias. El **PSC** hi treu sistemàticament menys vot: fins a −25 punts el 2008 i entre −5 i −14 a les darreres eleccions. **ERC** i els **Comuns** hi tenen sempre menys suport, i **Cs** hi va estar sobrerepresentat durant el seu auge.
 
 ### Una distància que no es tanca
 
-L'**índex de dissimilitud** mesura quin percentatge de votants hauria de canviar de partit perquè el resultat de la zona fos idèntic al de la resta (0 = idèntic, 100 = totalment diferent).
+Per quantificar com de diferent és la part alta de Barcelona respecta la resta de la ciutat i del país, fem servir l'**índex de dissimilitud.** Aquest índex mesura quin percentatge de votants hauria de canviar de partit perquè el resultat de la part alta fos idèntic al de la resta (0 = idèntic, 100 = totalment diferent).
 
 ```{r}
 #| label: fig-dissim
-#| fig-cap: "Índex de dissimilitud entre la part alta i la resta del territori."
+#| fig-cap: "Índex de dissimilitud entre la part alta i la resta del país/ciutat."
 #| fig-width: 10
 #| fig-height: 4.3
 dis <- tb$dissimilarity |>
@@ -1047,9 +1028,11 @@ ggplot(dis, aes(date, value, colour = ref)) +
   theme_ud()
 ```
 
-Al Parlament, la distància va baixar molt els anys 2015 i 2017, quan l'eix nacional (JxSí contra Cs) va organitzar el vot de la mateixa manera a tot el país. A les generals la caiguda arriba el 2019. Des del 2021 torna a créixer, i és màxima a les municipals de 2023, quan el vot a Trias contrasta amb la resta de Catalunya.
+Al Parlament, la distància va baixar molt els anys 2015 i 2017, quan l'eix nacional (JxSí contra Cs) va organitzar el vot de la mateixa manera a tot el país. A les generals la caiguda arriba el 2019. Des del 2021 torna a créixer, i és màxima a les municipals de 2023, quan el vot a Trias contrasta molt amb la resta de Catalunya.
 
 ### Participació
+
+La part alta també destaca per ser un territori molt més participatiu que la resta del país, i de la ciutat.
 
 ```{r}
 #| label: fig-turnout
@@ -1142,7 +1125,7 @@ ggplot(low_long, aes(col_label, turnout)) +
   theme_ud(grid = "y")
 ```
 
-La distància depèn sobretot de com de mobilitzadora és l'elecció. Quan la participació general és baixa, la part alta perd molts menys votants que els barris populars. A les municipals la distància és de `r lt("Municipals")` punts de mitjana, i a les autonòmiques poc concorregudes supera els 30: `r round(100 * lg("A20101"))` el 2010 i `r round(100 * lg("A20211"))` el 2021, en plena pandèmia. A les eleccions molt mobilitzadores es redueix al voltant de 20 punts; el mínim és a les generals de 2026, amb `r round(100 * lg("G20261"))` punts. A l'altre extrem, la part alta té alguns dels barris on més es vota de Barcelona: en participació, **`r top_rank$barri_name[1]`** ocupa de mitjana la posició `r num_ca(top_rank$rk[1], 0.1)` de 73 i `r and_ca(top_rank$barri_name[2:3])`, la `r num_ca(top_rank$rk[2], 0.1)` i la `r num_ca(top_rank$rk[3], 0.1)`.
+La distància depèn sobretot de com de mobilitzadora és l'elecció. Els votants de la part alta son molt més constants que els de la resta de la ciutat, i del país. Quan la participació general és baixa, la part alta perd molts menys votants que els barris populars. A les municipals la distància és de `r lt("Municipals")` punts de mitjana, i a les autonòmiques poc concorregudes supera els 30: `r round(100 * lg("A20101"))` el 2010 i `r round(100 * lg("A20211"))` el 2021, en plena pandèmia. A les eleccions amb molt alta participació, el diferencial es redueix al voltant de 20 punts; el mínim és a les generals de 2026, amb `r round(100 * lg("G20261"))` punts. A l'altre extrem, la part alta té alguns dels barris on més es vota de Barcelona: en participació, **`r top_rank$barri_name[1]`** ocupa de mitjana la posició `r num_ca(top_rank$rk[1], 0.1)` de 73 i `r and_ca(top_rank$barri_name[2:3])`, la `r num_ca(top_rank$rk[2], 0.1)` i la `r num_ca(top_rank$rk[3], 0.1)`.
 
 ::: {.callout-note collapse="true"}
 ## Els cinc barris amb menys participació, elecció per elecció
@@ -1167,7 +1150,7 @@ low_gap |>
 
 ### La part alta dins de Barcelona
 
-Cada punt és un dels 73 barris de Barcelona. Els barris de la zona d'estudi estan acolorits.
+Cada punt és un dels 73 barris de Barcelona. Els barris de la part alta estan acolorits.
 
 ::: {.panel-tabset}
 
@@ -1250,7 +1233,7 @@ plot_strip("A20171")
 
 :::
 
-Al Parlament 2024, Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són els quatre barris amb més vot al PP de tota la ciutat, i Sarrià n'és el cinquè. Al Congrés 2026 passa el mateix.
+Al Parlament 2024, Pedralbes, les Tres Torres i Sant Gervasi (Bonanova i Galvany) són els quatre barris amb més vot al PP de tota la ciutat, i Sarrià n'és el cinquè. A les generals de 2026 passa el mateix.
 
 ## Els barris
 
@@ -1327,7 +1310,7 @@ Els barris es mouen gairebé sempre en la mateixa direcció, però amb nivells m
 La unitat més petita disponible és la **secció censal** (uns 1.000–1.500 electors). Les eleccions del 2006 al 2008 fan servir el traçat de seccions anterior al 2010 (`r sum(lookup$layout == "L2008" & lookup$in_area)` seccions a la zona). Les posteriors fan servir el traçat actual (`r sum(lookup$layout == "L2015" & lookup$in_area)` seccions).
 
 ::: {.callout-warning}
-Als mapes, l'àrea enganya. Les seccions grans del nord de Sarrià i de Pedralbes, amb zones verdes i habitatge de baixa densitat, ocupen molta superfície amb relativament pocs electors, mentre que Sant Gervasi i les Tres Torres concentren moltes seccions petites i denses.
+Cal tenir en compte que l'àrea de les seccions no és proporcional a la població que hi viu. Les seccions grans del nord de Sarrià i de Pedralbes, amb zones verdes i habitatge de baixa densitat, ocupen molta superfície amb relativament pocs electors, mentre que Sant Gervasi i les Tres Torres concentren moltes seccions petites i denses.
 
 Als mapes de 2006–2008, les seccions del traçat antic no segueixen els límits de barri actuals. Per això es retallen pel contorn actual de la zona, i les línies de barri que s'hi dibuixen són les d'avui.
 :::
@@ -1717,7 +1700,7 @@ ggplot(sec_dist, aes(col_label, share, colour = party)) +
 
 ## Volatilitat
 
-L'**índex de Pedersen** mesura quin percentatge del vot canvia de família política entre dues eleccions consecutives del mateix tipus.
+Un dels trets interessants del comportament electoral de la part alta els darrers anys és la volatilitat. Ha passat de ser un territori molt estable i fidel a CiU a ser una zona en la que el comportament electoral oscil·la molt entre eleccions, més que a la resta del país. L'**índex de Pedersen** mesura quin percentatge del vot canvia de partit entre dues eleccions consecutives del mateix tipus.
 
 ```{r}
 #| label: fig-volatility
@@ -1743,7 +1726,7 @@ ggplot(vol, aes(date, volatility, colour = scope)) +
 
 La volatilitat dels anys 2015–2017 està inflada per la coalició JxSí. Tot i això, la zona ha estat més volàtil que el conjunt de Catalunya en la majoria d'eleccions des del 2015, sobretot a les municipals, on el vot ha passat de CiU a Valls (2019) i a Trias (2023).
 
-## Metodologia {#metodologia}
+## Mètodes {#metodologia}
 
 ```{r}
 #| label: method-numbers
@@ -1772,19 +1755,16 @@ n_low <- sum(ov$overlap_share < 0.9)
 - *Constitucionalistes*: PSC, PP, Cs i Vox, més SALF i UPyD.
 - *Comuns*: es compten a part.
 
-Junts pel Sí no és a cap bloc de l'eix esquerra-dreta, i Unió no és a cap bloc de l'eix nacional. La resta de candidatures (PACMA, llistes locals, etc.) no s'assignen a cap bloc. Abans del 2012, el vot a CiU dins el bloc sobiranista és vot a un partit nacionalista, no independentista. El PSC és un partit català federat amb el PSOE i es compta com a *constitucionalista*.
+Junts pel Sí no és a cap bloc de l'eix esquerra-dreta, i Unió no és a cap bloc de l'eix nacional. La resta de candidatures (PACMA, llistes locals, etc.) no s'assignen a cap bloc. Abans del 2012, el vot a CiU dins el bloc sobiranista és vot a un partit nacionalista, no independentista. El PSC es compta com a *constitucionalista*.
 
 **Indicadors.** Percentatges sobre vots vàlids; participació = votants / cens. Els «cinc barris amb menys participació» són, per a cada elecció, els cinc dels 73 barris amb la participació més baixa, agregats (votants / cens del conjunt). Alguns, com la Marina del Prat Vermell o Vallbona, tenen menys de 2.000 electors. El guanyador és la família amb més vots (excloent «Altres»). Índex de dissimilitud = ½ Σ |pᵢ − qᵢ|. Volatilitat de Pedersen = ½ Σ |pᵢ,t − pᵢ,t−1|.
 
 **Limitacions.**
 
-- A les municipals, el total de «Catalunya» suma llistes locals heterogènies; la comparació rellevant és amb la resta de Barcelona.
 - Els fitxers de la Generalitat tenen petites inconsistències internes: per exemple, al Congrés 2015 la suma de vots per candidatura difereix en menys de l'1 % de la xifra de «vots a candidatures» en algunes seccions. Aquí s'utilitzen els vots per candidatura.
-- Les dades de 2026 són de l'escrutini provisional i la data de l'elecció (29-11-2026) s'ha inferit de la marca de temps del fitxer.
+- Les dades de 2026 són de l'escrutini provisional.
 - El vot CERA (residents a l'estranger) no s'assigna a cap secció i no s'inclou a la zona.
-
 - L'INE no publica la renda de les seccions més riques: per sobre d'un llindar, totes tenen el mateix valor (40.089 € de renda neta per persona el 2024). A la part alta passa en `r n_capped` de les `r nrow(socio$section_area)` seccions, de manera que la renda mitjana de la zona i de diversos barris és una **cota inferior**.
 - L'origen es mesura de dues maneres. Per **nacionalitat** (INE, per secció, 2024), les persones nascudes a l'estranger amb nacionalitat espanyola compten com a espanyoles. Per **continent de naixement** (padró, per barri, 2026), la categoria «Europa» inclou Espanya, de manera que no es poden separar els immigrants europeus dels nascuts aquí. El padró amaga les cel·les amb molt pocs casos (`r socio$padro_suppressed$cells[socio$padro_suppressed$in_area]` cel·les a la zona, marcades «..»), que aquí es compten com a zero; l'efecte sobre els percentatges és molt petit.
-- Els codis de continent del fitxer del padró no porten etiqueta. S'han interpretat en l'ordre alfabètic català (1 Àfrica, 2 Amèrica, 3 Àsia, 4 Europa, 5 Oceania), cosa que quadra amb patrons coneguts: per exemple, els nascuts a Àsia són un terç dels residents del Raval.
 
-**Reproducció.** `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/05`) i renderitza aquest informe.
+**Reproducció.** Tot el codi es pot reproduir a https://github.com/jordi-munoz/upper-diagonal. `Rscript run_all.R` executa tot el pipeline (`R/01`–`R/05`) i produeix aquest informe.
